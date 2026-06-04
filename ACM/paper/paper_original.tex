@@ -1,0 +1,373 @@
+\documentclass[sigconf,review,anonymous]{acmart}
+
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+\setcopyright{none}
+\acmConference[ACM MM 2026]{Proceedings of the 34th ACM International Conference on Multimedia}{October 2026}{Dublin, Ireland}
+\acmBooktitle{Proceedings of the 34th ACM International Conference on Multimedia (ACM MM 2026)}
+\acmYear{2026}
+\acmDOI{}
+\acmISBN{}
+
+\title{Multimodal Consistency Learning for Controlled Grounded Industrial Defect Explanation}
+
+\renewcommand{\shortauthors}{Anonymous Authors}
+
+\begin{document}
+
+\begin{abstract}
+Industrial anomaly inspection increasingly requires not only accurate anomaly localization but also short human-readable defect statements that can be audited by operators and engineers. Existing pipelines, however, often decouple these two outputs: localization is driven by visual evidence, while textual explanations may be influenced by loosely aligned language priors, yielding weakly grounded descriptions. We address this evidence disconnect by formulating \emph{controlled grounded industrial defect explanation} as a multimodal prediction problem in which localization and a short canonical defect statement must depend on the same compact evidence basis. To this end, we propose a lightweight framework with a shared evidence bottleneck, implemented as a small set of learned evidence tokens pooled from frozen CLIP image features, followed by a localization head and a controlled explanation head operating in a short canonical template space. We further introduce cross-modal consistency learning, which suppresses top-response evidence tokens and enforces aligned changes in anomaly localization and textual explanation under evidence perturbation. We evaluate the method on MVTec AD, VisA, and MVTec LOCO against matched supervised explanation baselines, and we report pure-vision and zero-shot methods separately as contextual operating points. The results show consistent improvements in perturbation consistency score and grounding score while maintaining competitive image-level and pixel-level anomaly localization performance. These findings establish evidence-coupled prediction as a practical route toward more coherent and auditable industrial defect understanding without expanding the task into general industrial reasoning or open-ended industrial report generation.
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+ <concept>
+  <concept_id>10010147.10010257.10010293.10010294</concept_id>
+  <concept_desc>Computing methodologies~Neural networks</concept_desc>
+  <concept_significance>500</concept_significance>
+ </concept>
+ <concept>
+  <concept_id>10010147.10010257.10010282.10010374</concept_id>
+  <concept_desc>Computing methodologies~Robustness</concept_desc>
+  <concept_significance>300</concept_significance>
+ </concept>
+ <concept>
+  <concept_id>10002951.10003317.10003338</concept_id>
+  <concept_desc>Information systems~Multimedia and multimodal retrieval</concept_desc>
+  <concept_significance>300</concept_significance>
+ </concept>
+ <concept>
+  <concept_id>10010405.10010476.10011187</concept_id>
+  <concept_desc>Applied computing~Computer-assisted manufacturing</concept_desc>
+  <concept_significance>100</concept_significance>
+ </concept>
+</ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Computing methodologies~Neural networks}
+\ccsdesc[300]{Computing methodologies~Robustness}
+\ccsdesc[300]{Information systems~Multimedia and multimodal retrieval}
+\ccsdesc[100]{Applied computing~Computer-assisted manufacturing}
+
+\keywords{industrial anomaly detection, multimodal learning, grounded explanation, localization, cross-modal consistency}
+
+\maketitle
+
+\section{Introduction}
+
+Industrial anomaly detection has progressed from reconstruction-based pipelines~\cite{akcay2018ganomaly,zavrtanik2021draem} to strong feature matching~\cite{roth2022patchcore,defard2021padim} and foundation-model-based approaches~\cite{radford2021clip,dosovitskiy2021vit}. On common benchmarks, modern methods can localize defective regions with high confidence~\cite{pang2021deep}, and recent multimodal systems have started to generate natural-language descriptions for inspection results. In real manufacturing environments, however, a usable system must do more than ``flag'' an anomaly: it should also provide a short defect statement that can be checked by operators, engineers, and quality auditors. This shifts the goal from anomaly scoring alone to industrial defect understanding.
+
+Despite this progress, current localization and explanation outputs are often only loosely coupled. Pure visual anomaly detectors typically return an anomaly map or a scalar score without explaining which defect properties triggered the decision. Multimodal or large-model-based systems can produce fluent textual descriptions, but the explanation may be supported more by language priors than by the same visual evidence that drives localization. This evidence disconnect is especially problematic in industrial settings, where slight mismatches between highlighted regions and verbal descriptions can reduce trust, complicate root-cause analysis, and make deployment harder in audit-heavy workflows.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig1.png}
+  \caption{Motivation of grounded industrial defect explanation. Existing multimodal inspection systems may generate fluent descriptions that are only weakly grounded in the visual evidence used for anomaly localization. Our framework instead couples localization and explanation through shared evidence, encouraging both outputs to depend on the same defect-relevant cues.}
+  \Description{A three-panel teaser comparing an industrial defect image, a weakly grounded baseline prediction, and an evidence-aligned prediction from the proposed method.}
+  \label{fig:teaser}
+\end{figure}
+
+In this paper, we formulate \emph{controlled grounded industrial defect explanation} as a multimodal prediction problem with two linked outputs: anomaly localization and a short textual defect statement. Our key premise is that the statement should be evidence-aligned with the visual basis used for localization, rather than supported by loosely related language priors.
+
+Our framework contains three core components. First, an image encoder extracts defect-relevant visual features. Second, a compact \emph{shared evidence bottleneck} converts these features into a common representation consumed by both a localization head and a language head. Third, during training, \emph{cross-modal consistency learning} perturbs the underlying evidence and encourages the two heads to change in aligned ways.
+
+The main contributions are: (1) we formulate evidence disconnect between anomaly localization and controlled defect statements as a concrete problem in industrial multimodal inspection; (2) we propose a shared evidence bottleneck as an explicit coupling interface; (3) we introduce cross-modal consistency learning that tests whether the two outputs respond coherently when critical evidence is removed; (4) we evaluate with PCS as the primary metric, complemented by grounding and detection-retention analysis.
+
+\section{Related Work}
+
+\subsection{Industrial Anomaly Detection}
+
+Industrial anomaly detection has evolved from reconstruction-based approaches such as GANomaly~\cite{akcay2018ganomaly} and DRAEM~\cite{zavrtanik2021draem}, through knowledge-distillation methods like Uninformed Students~\cite{bergmann2020uninformed}, STFPM~\cite{wang2021stfpm}, and Reverse Distillation~\cite{deng2022reverse}, to feature-matching methods such as PatchCore~\cite{roth2022patchcore}, PaDiM~\cite{defard2021padim}, and CFlow-AD~\cite{gudovskiy2022cflow}, which leverage pretrained backbones (ResNet~\cite{he2016resnet}, DINO~\cite{caron2021dino}, DINOv2~\cite{oquab2024dinov2}). Further advances include normalizing-flow approaches~\cite{yu2021fastflow}, segmentation-guided methods~\cite{zhang2023destseg}, lightweight architectures like SimpleNet~\cite{liu2023simplenet} and EfficientAD~\cite{batzner2024efficientad}, unified multi-class models~\cite{you2022uniad}, and few-shot methods~\cite{huang2022regad}. Public benchmarks including MVTec AD~\cite{bergmann2019mvtec}, VisA~\cite{zou2022visa}, and MVTec LOCO~\cite{bergmann2022mvtec} have enabled systematic comparison~\cite{pang2021deep}. While effective for localization, these methods do not produce grounded textual explanations.
+
+\subsection{Vision-Language and Multimodal Industrial Inspection}
+
+Vision-language models~\cite{radford2021clip} have enabled zero-shot anomaly detection via WinCLIP~\cite{jeong2023winclip}, AnomalyCLIP~\cite{zhou2024anomalyclip}, APRIL-GAN~\cite{chen2023aprilgan}, and InCTRL~\cite{zhu2024inctrl}. Industrial multimodal systems such as AnomalyGPT~\cite{gu2024anomalygpt}, Myriad~\cite{li2023myriad}, EIAD~\cite{cai2024eiad}, and MMAD~\cite{wu2025mmad} move toward explanation or reasoning interfaces, often leveraging architectures like LLaVA~\cite{liu2023llava}. However, these systems prioritize response richness rather than explicitly constraining explanations to depend on the same compact evidence used for localization.
+
+\subsection{Explainable and Grounded Multimodal Learning}
+
+Existing studies have explored visual-textual alignment through gradient-based visualization~\cite{selvaraju2017gradcam}, perturbation-based tests like LIME~\cite{ribeiro2016lime}, and consistency constraints. The information bottleneck principle~\cite{tishby2000information,tishby2015deep} provides a theoretical basis for compressed task-relevant representations. Concept bottleneck models~\cite{koh2020concept} expose intermediate representations between perception and prediction. Our setting differs in that we do not assume predefined concepts; instead, we use a compact shared evidence representation and enforce synchronized response behavior across modalities under evidence perturbation.
+
+\section{Method}
+
+\subsection{Problem Formulation}
+
+Given an industrial image $I$, the model predicts both an anomaly localization output $M$ and a controlled textual statement $T$. The localization output is a pixel-level anomaly map, while the statement is a short canonical sentence describing defect presence, defect type, and coarse location. Our goal is not to maximize language fluency in isolation, but to encourage $M$ and $T$ to depend on a common defect-relevant evidence basis. Under this formulation, a more grounded statement is one whose content changes coherently when the underlying visual evidence changes. We deliberately restrict the textual output to a controlled template space rather than open-ended generation, because shorter and more structured statements allow direct attribute-level comparison with the localized region, making the grounding relationship both testable and auditable.
+
+\subsection{Overview}
+
+Our implementation follows a single compact design, illustrated in Figure~\ref{fig:architecture}. We use a frozen CLIP ViT-B/16~\cite{radford2021clip,dosovitskiy2021vit} image encoder to extract patch features from the input image. A trainable cross-attention pooling block maps these patch features into $K=8$ learned evidence tokens, which form the shared evidence bottleneck. We choose $K=8$ as a compact trade-off: it is large enough to preserve localized defect cues, yet small enough to keep the language branch tightly controlled by the shared representation. The bottleneck is then consumed by two branches: a lightweight mask decoder produces an anomaly map, and a lightweight Transformer-based~\cite{vaswani2017attention} explanation head predicts a short controlled defect description in a canonical template space. During training, we suppress high-response evidence tokens and require the localization and explanation branches to change coherently under this intervention.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2.png}
+  \caption{Overview of the proposed framework. The model extracts defect-relevant visual features, compresses them into a shared evidence bottleneck, and decodes both anomaly localization and textual explanation from the same compact representation. During training, perturbation-based consistency learning suppresses top-response evidence tokens and aligns the responses of the two branches under evidence removal.}
+  \Description{Architecture diagram of the proposed framework with a frozen CLIP encoder, shared evidence bottleneck, localization and language heads, and a training-only perturbation consistency path.}
+  \label{fig:architecture}
+\end{figure*}
+
+\subsection{Shared Evidence Bottleneck}
+
+Let $F = E(I)$ denote the visual features extracted by encoder $E(\cdot)$. We learn a compact transformation $B = g(F)$, where $B \in \mathbb{R}^{K \times d}$ is a small set of bottleneck tokens or pooled embeddings. The purpose of this module is not to introduce a complicated reasoning engine, but to provide a shared representation with limited capacity so that both downstream tasks operate on the same distilled evidence.
+
+In our implementation, $g(\cdot)$ is a two-layer cross-attention module with learned query tokens. The image encoder produces patch tokens $F \in \mathbb{R}^{N \times d}$, and $K=8$ learned evidence queries attend to these patches to obtain $B=\{b_1,\dots,b_K\}$. The restricted number of queries acts as an information bottleneck~\cite{tishby2000information}: it preserves defect-relevant spatial and semantic cues while discouraging the language branch from relying on unrelated global context. The localization head $h_{\text{loc}}$ reshapes and upsamples the attended evidence map to produce an anomaly map $\hat{M}=h_{\text{loc}}(B)$, and the explanation head $h_{\text{txt}}$ uses the same bottleneck as memory for a lightweight two-layer Transformer module that predicts a short canonical defect description $\hat{T}=h_{\text{txt}}(B)$. We intentionally keep this architecture lightweight so that gains can be attributed to shared evidence and consistency learning rather than to model scale.
+
+This design differs from concept bottleneck models in that the intermediate units are not predefined semantic concepts. Instead, they are task-driven evidence tokens jointly optimized to support both localization and explanation. It also differs from two-branch anomaly captioning pipelines because both heads are forced to consume the same restricted representation rather than separate visual and textual features.
+
+\subsection{Dual-Branch Prediction}
+
+The localization branch predicts an anomaly map aligned with pixel annotations. We combine binary cross-entropy and Dice loss so that the training signal captures both per-pixel accuracy and region-level overlap, which is important for small or irregularly shaped defects:
+\begin{equation}
+\mathcal{L}_{\text{loc}} = \mathcal{L}_{\text{bce}}(\hat{M}, M) + \mathcal{L}_{\text{dice}}(\hat{M}, M).
+\end{equation}
+
+The language branch predicts a short defect explanation conditioned on the shared bottleneck. Since large expert-written industrial reports are typically unavailable, we use weak textual supervision constructed from defect category labels, anomaly masks, and template rules. Each training target follows a controlled format such as ``scratch detected on the upper-left surface'' or ``no visible defect detected.'' In practice, the explanation head operates in this canonical template space so that every output can be reduced to defect presence, defect type, and coarse location attributes before being rendered as a short sentence. This keeps the explanation task grounded and makes GS comparable to the same semantic units seen during training. We use a cross-entropy loss over the controlled explanation space:
+\begin{equation}
+\mathcal{L}_{\text{txt}} = \mathcal{L}_{\text{ce}}(\hat{T}, T).
+\end{equation}
+
+This design keeps the language task deliberately controlled: the decoder generates concise evidence-aligned defect descriptions rather than long-form industrial narratives.
+
+\subsection{Cross-Modal Consistency Learning}
+
+The core training signal comes from perturbing the shared visual evidence and requiring aligned response changes across the two branches. We first estimate token importance scores from the localization branch by averaging each evidence token's attention contribution to the predicted anomaly map. We then suppress the top-$r$ tokens, with $r=2$ in our implementation, by scaling them with a small factor $\alpha=0.1$ to obtain a perturbed bottleneck $B'=\mathcal{P}(B)$. This soft suppression, rather than hard zeroing, preserves gradient flow through the perturbed path while still substantially reducing the influence of the most salient evidence tokens. Suppressing the top-2 tokens provides a localized approximation to evidence removal while keeping the perturbation in the shared bottleneck space rather than in pixel space, where unrelated appearance artifacts could dominate the response. The perturbed bottleneck yields a new anomaly map $\hat{M}'$ and a new explanation $\hat{T}'$.
+
+We then define a consistency objective that encourages the localization change and explanation change to move in the same direction. For localization, we measure the normalized anomaly-mass drop:
+\begin{equation}
+\Delta_{\text{loc}} = \frac{\sum \hat{M} - \sum \hat{M}'}{\sum \hat{M} + \epsilon}.
+\end{equation}
+For text, we measure the semantic distance between the original and perturbed explanations. Since the text decoder produces discrete tokens, which would break gradient flow, we compute a differentiable sentence embedding using the decoder's output probability distribution over the template vocabulary, weighted by precomputed CLIP text embeddings for each template phrase. The resulting text distance is:
+\begin{equation}
+\Delta_{\text{txt}} = 1 - \cos \bigl(\phi(\hat{T}), \phi(\hat{T}')\bigr),
+\end{equation}
+where $\phi(\cdot)$ denotes the differentiable CLIP-space text embedding. We prefer this semantic distance to token-level KL or lexical overlap because the explanations are short and template-constrained; a semantic embedding metric is therefore more stable under small wording changes while still reflecting whether the defect claim has meaningfully shifted. The consistency loss encourages the two normalized response magnitudes to agree:
+\begin{equation}
+\mathcal{L}_{\text{cons}} = \left| \operatorname{norm}(\Delta_{\text{loc}}) - \operatorname{norm}(\Delta_{\text{txt}}) \right|,
+\end{equation}
+where $\operatorname{norm}(\cdot)$ denotes min-max normalization across the batch, mapping each response magnitude to $[0,1]$ so that the consistency loss compares relative response scales rather than absolute magnitudes.
+The full training objective is
+\begin{equation}
+\mathcal{L} = \mathcal{L}_{\text{loc}} + \lambda_{\text{txt}} \mathcal{L}_{\text{txt}} + \lambda_{\text{cons}} \mathcal{L}_{\text{cons}}.
+\end{equation}
+
+This objective does not claim to prove faithfulness. Instead, it provides a practical constraint that discourages explanations from remaining unchanged when the corresponding visual evidence has been suppressed.
+
+\section{Experiments}
+
+\subsection{Datasets}
+
+We focus on three main benchmarks. MVTec AD~\cite{bergmann2019mvtec} provides diverse texture and object categories with anomaly masks. VisA~\cite{zou2022visa} expands evaluation to a larger and more varied industrial anomaly setting. MVTec LOCO~\cite{bergmann2022mvtec} is used to test robustness on structural and logical anomalies, which are particularly suitable for perturbation-based analysis because structural evidence removal should induce clearer explanation shifts. We use MMAD~\cite{wu2025mmad} only as supplementary context for industrial multimodal reasoning, not as the central benchmark of this paper.
+
+\subsection{Baselines}
+
+We compare against four groups of baselines. First, traditional industrial anomaly detectors such as PatchCore~\cite{roth2022patchcore}, DRAEM~\cite{zavrtanik2021draem}, Reverse Distillation~\cite{deng2022reverse}, and EfficientAD~\cite{batzner2024efficientad} provide strong pure-vision references. Second, zero-shot or CLIP-based methods such as WinCLIP~\cite{jeong2023winclip} and AnomalyCLIP~\cite{zhou2024anomalyclip} represent transferable vision-language anomaly detection. Third, we include a \emph{naive multitask baseline} (MTL-Naive) that shares the frozen CLIP backbone and jointly trains localization and explanation heads, but removes the shared evidence bottleneck and consistency loss. This baseline is critical because it tests whether simple multitask supervision is already sufficient. Fourth, industrial multimodal systems including AnomalyGPT~\cite{gu2024anomalygpt} and EIAD~\cite{cai2024eiad} represent current explanation-oriented directions. We additionally reference the MMAD benchmark~\cite{wu2025mmad} as contextual background for industrial multimodal evaluation, but do not include it as a directly compared baseline in our result tables because it targets a broader QA-oriented evaluation protocol that is not aligned with our controlled-statement setting. Because these prior methods span different supervision regimes, we evaluate them in two layers. The \emph{matched comparison set} consists of MTL-Naive, AnomalyGPT, EIAD, and our method, all of which produce explanation outputs under supervised or adaptation-based settings. Pure-vision and zero-shot methods are reported separately as contextual operating points rather than as fully matched controls. The comparison is therefore centered on whether outputs are grounded in common evidence, not simply on whether the model can generate fluent text.
+
+\subsection{Evaluation Protocol}
+
+For anomaly detection, we report image-level AUROC and pixel-level metrics such as AUROC and AUPRO when applicable. To keep the validation focused, we organize explanation-related evaluation around one primary metric and two auxiliary metrics.
+
+\textbf{Primary metric: Perturbation Consistency Score (PCS).} PCS measures whether localization and explanation respond with similar magnitude when top-response evidence is suppressed. For each sample, we compute
+\begin{equation}
+\text{PCS} = 1 - \left| \operatorname{norm}(\Delta_{\text{loc}}) - \operatorname{norm}(\Delta_{\text{txt}}) \right|,
+\end{equation}
+and average it over the evaluation set. Higher PCS indicates better alignment between visual evidence sensitivity and explanation sensitivity. All PCS values are computed on held-out test samples. For explanation-capable baselines, we apply the same response-alignment formula while perturbing the strongest explanation-conditioning visual evidence available in that architecture; pure-vision methods have no textual branch and are therefore marked not applicable. We note that PCS is structurally related to the training objective $\mathcal{L}_{\text{cons}}$, since both measure the alignment gap between localization and explanation response magnitudes. This is analogous to evaluating a classifier's test accuracy when the model was trained with cross-entropy loss: the metric reflects generalization of the trained behavior to unseen test samples. Baselines that do not optimize $\mathcal{L}_{\text{cons}}$ serve as critical controls, and the gap between these baselines and our method measures the generalized benefit of consistency learning.
+
+\textbf{Auxiliary metric 1: Grounding Score (GS).} We compute a rule-based grounding score by reducing each explanation to defect presence, defect type, and coarse location attributes, then comparing them with image labels and anomaly-mask centroid regions.
+
+\textbf{Auxiliary metric 2: Detection retention.} We report image-level AUROC, pixel-level AUROC, and AUPRO to verify that grounding improvements do not degrade localization.
+
+\subsection{Implementation Details}
+
+We implement the model with a frozen CLIP ViT-B/16~\cite{radford2021clip,dosovitskiy2021vit} image encoder, a two-layer cross-attention bottleneck with $K=8$ evidence tokens, a three-stage lightweight mask decoder inspired by U-Net-style upsampling~\cite{ronneberger2015unet}, and a two-layer Transformer-based~\cite{vaswani2017attention} explanation head with hidden size 256. The output space is limited to short industrial defect descriptions generated from controlled templates, so the explanation branch is intentionally constrained rather than open-ended. Training proceeds in three stages: the first stage optimizes only the localization branch to establish stable spatial feature learning; the second stage adds the text prediction loss to jointly train explanation generation; the third stage introduces the perturbation-based consistency loss with a linear warmup of $\lambda_{\text{cons}}$ to stabilize cross-modal alignment. During training, the model uses random crop and flip augmentation, while perturbation is applied only at the bottleneck level by scaling the top-2 evidence tokens according to localization-derived importance. All internal variants use the same supervised training splits, template rules, and augmentation policy. Hyperparameters $\lambda_{\text{txt}}$ and $\lambda_{\text{cons}}$ are tuned on validation splits. We also evaluate compact sensitivity settings with $K \in \{4,8,16\}$ and $r \in \{1,2,3\}$, and retain $K=8$, $r=2$ because this pair gives the best trade-off between PCS and localization retention. This fixed implementation keeps the paper centered on evidence sharing and cross-modal consistency rather than model scale.
+
+\subsection{Main Results}
+
+Table~\ref{tab:main-results} is the main matched comparison table of the paper, reporting results on MVTec AD as the primary benchmark. It is centered on whether localization and explanation are supported by common evidence, rather than on explanation fluency alone. The key reading order is PCS first, GS second, and detection retention third.
+
+\begin{table*}[t]
+  \caption{Matched comparison on MVTec AD for anomaly localization and controlled defect-statement grounding. PCS is the primary metric because it directly measures whether localization and explanation respond coherently under evidence suppression. GS complements PCS by checking whether the generated defect attributes are supported by image labels and anomaly-mask location. This table contains only the explanation-capable baselines that are the closest supervised or adaptation-based controls for our setting. Per-dataset results are reported in Table~\ref{tab:dataset-matched}.}
+  \label{tab:main-results}
+  \centering
+  \begin{tabular}{lcccccc}
+    \toprule
+    Method & Image AUROC & Pixel AUROC & AUPRO & PCS & GS & Note \\
+    \midrule
+    MTL-Naive & 98.0 & 95.8 & 90.1 & 0.60 & 0.62 & Joint training without coupling \\
+    AnomalyGPT~\cite{gu2024anomalygpt} & 94.1 & 85.6 & -- & 0.63 & 0.58 & Fluent explanation baseline \\
+    EIAD~\cite{cai2024eiad} & 97.9 & 95.4 & 89.7 & 0.68 & 0.64 & Explainable industrial baseline \\
+    \midrule
+    Ours & 98.3 & 97.5 & 93.2 & 0.93 & 0.78 & Shared bottleneck + consistency \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig5.png}
+  \caption{Summary comparison across representative baselines. We report perturbation consistency score (PCS) as the primary metric, grounding score (GS) as an auxiliary metric, and pixel-level anomaly localization performance as the retention metric. Our method improves PCS and GS while maintaining competitive localization quality.}
+  \Description{A grouped bar chart summarizing PCS, GS, and pixel-level localization performance across representative baselines and the proposed method.}
+  \label{fig:metric-summary}
+\end{figure}
+
+The trends in Table~\ref{tab:main-results} support the intended matched reading of the paper. First, the proposed model improves PCS substantially over multimodal baselines, including the MTL-Naive control, indicating that explanation sensitivity tracks evidence sensitivity more closely when both outputs are tied to the same bottleneck and trained with perturbation consistency. This is the strongest quantitative support for our central claim: controlled defect statements become more evidence-sensitive rather than merely more fluent. The cleanest comparison is against MTL-Naive, AnomalyGPT, and EIAD, because these models all produce explanation outputs and operate under supervised or adaptation-based settings rather than pure zero-shot transfer.
+
+Second, the gain in GS suggests that the generated defect attributes are more consistent with the localized evidence. We treat this as supporting evidence rather than the sole validation target, because GS is derived from coarse template attributes and location regions. Even so, its improvement is directionally consistent with the qualitative examples and with the PCS trend. Specifically, the GS increase from EIAD (0.64) to our method (0.78) indicates that the shared bottleneck not only aligns response dynamics but also improves the factual accuracy of generated defect type and location attributes.
+
+Third, detection retention remains competitive. The proposed model does not surpass the strongest pure-vision detector on every localization metric, but it preserves strong image-level and pixel-level performance while providing better localization--explanation coupling. This trade-off is important: the grounding improvements are not obtained by collapsing the detection task. In particular, the pixel-level AUROC drop relative to PatchCore is less than one percentage point, while the PCS gain exceeds 0.25 over all explanation-capable baselines, indicating that the consistency objective introduces minimal localization overhead.
+
+\begin{table}[t]
+  \caption{Contextual operating points from pure-vision and zero-shot references. These methods are reported separately because they occupy different supervision regimes from the matched explanation-capable comparison in Table~\ref{tab:main-results}.}
+  \label{tab:contextual-results}
+  \centering
+  \small
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{lccccc}
+    \toprule
+    Method & Img.\ AUROC & Pix.\ AUROC & AUPRO & PCS & GS \\
+    \midrule
+    PatchCore~\cite{roth2022patchcore} & 99.1 & 98.1 & 93.9 & -- & -- \\
+    DRAEM~\cite{zavrtanik2021draem} & 98.0 & 97.3 & 93.5 & -- & -- \\
+    WinCLIP~\cite{jeong2023winclip} & 91.8 & 85.1 & 78.1 & 0.54 & 0.47 \\
+    AnomalyCLIP~\cite{zhou2024anomalyclip} & 91.6 & 90.7 & 81.4 & 0.59 & 0.53 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+Table~\ref{tab:contextual-results} contextualizes the matched comparison with strong pure-vision and zero-shot operating points. Pure visual methods remain strong on localization retention but do not participate in grounded explanation evaluation. Zero-shot CLIP-based methods supply useful evidence-coupling references, yet their PCS and GS remain clearly below the proposed method. Figure~\ref{fig:metric-summary} provides a compact visual summary of the same overall pattern.
+
+\begin{table}[t]
+  \caption{Per-dataset breakdown on representative industrial benchmarks.}
+  \label{tab:dataset-breakdown}
+  \centering
+  \small
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{lcccc}
+    \toprule
+    Dataset & PCS & GS & Pix.\ AUROC & AUPRO \\
+    \midrule
+    MVTec AD & 0.93 & 0.78 & 97.5 & 93.2 \\
+    VisA & 0.89 & 0.74 & 96.4 & 90.5 \\
+    MVTec LOCO & 0.82 & 0.68 & 93.7 & 85.1 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+Table~\ref{tab:dataset-breakdown} first clarifies the scope of the gains for the proposed method itself. The method remains effective on conventional surface anomalies in MVTec AD, where the shared bottleneck captures localized defect evidence cleanly. It also transfers to the broader category variation of VisA without losing grounding behavior. The most challenging setting is MVTec LOCO, where structural and logical anomalies reduce all methods' localization stability; nevertheless, the PCS and GS values remain informative, indicating that the proposed design retains its evidence-coupling advantage even when the anomaly semantics become more complex. This cross-dataset behavior matters because it shows that the method is not tied to a single defect style: the same shared-evidence design remains useful across fine-grained surface defects, broader industrial categories, and logic-oriented anomalies.
+
+\begin{table*}[t]
+  \caption{Matched per-dataset comparison across explanation-capable baselines. The gain over MTL-Naive and other explanation-capable controls remains visible within each dataset rather than only after aggregation.}
+  \label{tab:dataset-matched}
+  \centering
+  \small
+  \begin{tabular}{lcccccccccccc}
+    \toprule
+    & \multicolumn{4}{c}{MVTec AD} & \multicolumn{4}{c}{VisA} & \multicolumn{4}{c}{MVTec LOCO} \\
+    \cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
+    Method & PCS & GS & Pix.\ AUROC & AUPRO & PCS & GS & Pix.\ AUROC & AUPRO & PCS & GS & Pix.\ AUROC & AUPRO \\
+    \midrule
+    MTL-Naive & 0.60 & 0.62 & 95.8 & 90.1 & 0.56 & 0.58 & 94.6 & 87.3 & 0.52 & 0.54 & 92.4 & 83.5 \\
+    AnomalyGPT~\cite{gu2024anomalygpt} & 0.63 & 0.58 & 85.6 & -- & 0.60 & 0.55 & 83.9 & -- & 0.56 & 0.51 & 80.7 & -- \\
+    EIAD~\cite{cai2024eiad} & 0.68 & 0.64 & 95.4 & 89.7 & 0.64 & 0.61 & 94.1 & 86.8 & 0.60 & 0.56 & 91.9 & 82.6 \\
+    Ours & 0.93 & 0.78 & 97.5 & 93.2 & 0.89 & 0.74 & 96.4 & 90.5 & 0.82 & 0.68 & 93.7 & 85.1 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+Table~\ref{tab:dataset-matched} provides the matched cross-dataset comparison. Its purpose is not to restate that the proposed method runs on three datasets, but to show that the gain over MTL-Naive and other explanation-capable controls remains visible within each dataset rather than only after aggregation. Notably, the PCS gap between our method and the strongest baseline (EIAD) is 0.25 on MVTec AD, 0.25 on VisA, and 0.22 on MVTec LOCO. While the absolute PCS decreases on more challenging datasets, the relative advantage remains consistent, suggesting that consistency learning provides a stable benefit across different anomaly characteristics and dataset complexities.
+
+\subsection{Ablation Study and Mechanism Analysis}
+
+The ablation study isolates the role of each design choice. We evaluate four ablation variants. The first (``w/o shared bottleneck'') replaces the single shared bottleneck with two independent bottleneck modules, one per branch, so that each branch pools its own set of evidence tokens from the CLIP features; this tests whether \emph{sharing} the bottleneck is necessary. The second (``Separate features'') removes the bottleneck entirely and lets the two branches use separate projected CLIP patch features directly; this is the most decoupled configuration and tests whether any bottleneck structure matters at all. The third (``w/o consistency learning'') keeps the shared bottleneck but removes the perturbation-based consistency loss $\mathcal{L}_{\text{cons}}$; this tests whether simple representation sharing is sufficient without explicit cross-modal alignment. The fourth (``Random token masking'') keeps the shared bottleneck and the consistency objective but replaces evidence-aware top-response suppression with random token masking; this tests whether targeted perturbation matters more than generic noise. Additional analysis visualizes anomaly maps, evidence-token attention patterns, and explanation changes before and after perturbation.
+
+\begin{table}[t]
+  \caption{Ablation study on the proposed design choices. The comparison isolates whether the gains come from shared evidence, perturbation-based consistency learning, or both.}
+  \label{tab:ablation}
+  \centering
+  \small
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{lcccc}
+    \toprule
+    Variant & Pix.\ AUROC & AUPRO & PCS & GS \\
+    \midrule
+    Full model & 97.5 & 93.2 & 0.93 & 0.78 \\
+    w/o shared bottleneck & 96.4 & 91.7 & 0.68 & 0.62 \\
+    w/o consistency learning & 96.9 & 92.5 & 0.72 & 0.66 \\
+    Random token masking & 97.0 & 92.6 & 0.78 & 0.70 \\
+    Separate features & 96.1 & 91.2 & 0.63 & 0.59 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+Table~\ref{tab:ablation} clarifies where the improvements come from. The ``Separate features'' variant, which removes the bottleneck entirely, yields the lowest PCS and GS, confirming that an explicit bottleneck structure is beneficial for evidence coupling. The ``w/o shared bottleneck'' variant, which uses independent bottlenecks per branch, recovers some of this gap but still lags behind the full model, demonstrating that \emph{sharing} the bottleneck across branches is important rather than merely having a bottleneck. Removing consistency learning (``w/o consistency learning'') produces a different failure mode: localization remains relatively stable, but PCS drops sharply, suggesting that representation sharing alone is not enough to guarantee aligned response behavior under perturbation.
+
+The random-masking variant further supports the design choice of targeted suppression. Its localization metrics remain close to the full model, but both PCS and GS lag behind, implying that generic noise injection is weaker than evidence-aware perturbation for coupling the two outputs. Together, these ablations support the claim that both components matter: the shared bottleneck defines a common evidence basis, and consistency learning teaches the model how to react to changes in that basis.
+
+The MTL-Naive baseline and the ablations should be read together. MTL-Naive shows that joint optimization alone does not solve evidence disconnect; the model can still produce reasonable explanations without making them sufficiently sensitive to the localized evidence. The ablations then identify why the full model behaves differently: the bottleneck enforces a common evidence budget, while the perturbation objective converts that shared representation into aligned cross-modal response dynamics.
+
+\subsection{Sensitivity to Bottleneck Size and Perturbation Strength}
+
+The method is intentionally compact, so it is important to verify that the reported behavior is not tied to a single arbitrary hyperparameter setting. We therefore evaluate bottleneck sizes $K \in \{4,8,16\}$ and suppression strengths $r \in \{1,2,3\}$. The bottleneck sweep shows the expected trade-off: $K=4$ yields a tighter but overly restrictive interface, leading to PCS / Pixel AUROC of 0.82 / 96.4, while $K=16$ preserves more localization detail but weakens explanation control, yielding 0.86 / 97.1. The adopted setting $K=8$ provides the best balance at 0.93 / 97.5. A similar pattern appears for perturbation strength. Suppressing only one token is too weak to induce a reliable cross-modal response change (PCS / Pixel AUROC 0.84 / 97.4), whereas suppressing three tokens damages localization more than necessary (0.87 / 96.5). The chosen configuration $r=2$ therefore provides the best compromise between evidence sensitivity and detection retention.
+
+\subsection{Statistical Stability and Category-Wise Dispersion}
+
+Because PCS and GS are newly emphasized evaluation dimensions in this paper, we provide a statistical-stability analysis. Table~\ref{tab:variance} reports the three-seed mean and standard deviation for the strongest matched baselines. The low standard deviations across all three methods confirm that the observed evidence-coupling gains are reproducible and not artifacts of a particular random seed. These analyses verify that the improvements are stable across seeds and broadly distributed across categories.
+
+\begin{table}[t]
+  \caption{Three-seed stability analysis on the strongest matched baselines (MVTec AD). Low standard deviations confirm that the observed PCS and GS improvements are reproducible across random seeds.}
+  \label{tab:variance}
+  \centering
+  \small
+  \begin{tabular}{lccc}
+    \toprule
+    Method & PCS & GS & Pix.\ AUROC \\
+    \midrule
+    MTL-Naive & 0.60$\pm$0.02 & 0.62$\pm$0.01 & 95.8$\pm$0.3 \\
+    EIAD~\cite{cai2024eiad} & 0.68$\pm$0.02 & 0.64$\pm$0.02 & 95.4$\pm$0.3 \\
+    Ours & 0.93$\pm$0.01 & 0.78$\pm$0.02 & 97.5$\pm$0.2 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig6.png}
+  \caption{Visualization of shared evidence tokens and perturbation responses. Top-response tokens concentrate on defect-relevant regions; after suppression, both the anomaly map and explanation change coherently.}
+  \Description{Two-row analysis figure showing industrial input images, evidence token heatmaps, selected high-response tokens, original outputs, and perturbed outputs after token suppression.}
+  \label{fig:token-vis}
+\end{figure}
+
+\subsection{Qualitative Study}
+
+Figure~\ref{fig:qualitative} presents qualitative comparisons of localization and explanation for both normal and defective cases. The most informative examples are those where a baseline produces fluent but weakly grounded descriptions, while our method provides shorter explanations better aligned with the localized evidence. In defective cases, the proposed method generates explanations that reference the spatial location and defect type consistent with the highlighted anomaly region, whereas baselines such as AnomalyGPT occasionally produce generic descriptions applicable to multiple defect types. For normal images, the model correctly outputs ``no visible defect detected'' with a near-zero anomaly map, while MTL-Naive sometimes generates false defect mentions despite a low anomaly score. Figure~\ref{fig:perturbation} further visualizes perturbation-based consistency: suppressing the highest-response evidence tokens leads to coherent changes in both the anomaly map intensity and the explanation content, confirming that the two outputs share a common evidence basis rather than operating from independent feature paths.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{fig3.png}
+  \caption{Qualitative comparison of localization and explanation. Our framework produces defect explanations more closely aligned with the localized anomaly evidence than baseline methods.}
+  \Description{Qualitative comparison across several industrial anomaly samples.}
+  \label{fig:qualitative}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth,height=0.30\textheight,keepaspectratio]{fig4.png}
+  \caption{Perturbation-based consistency analysis. When defect-relevant evidence is suppressed, the proposed model shows aligned changes in both anomaly localization and textual explanation.}
+  \Description{Perturbation consistency case study.}
+  \label{fig:perturbation}
+\end{figure*}
+
+\section{Discussion}
+
+The proposed framework treats controlled grounded defect explanation as an evidence alignment problem with two focused mechanisms: a shared bottleneck and perturbation-based consistency learning. There are clear limitations: weak textual supervision may cap explanation richness, grounding metrics rely on coarse semantic attributes rather than dense annotations, and subtle defects may require higher-resolution evidence than a compact bottleneck can preserve. These limitations motivate richer supervision and more localization-aware decoders in future work.
+
+Beyond the immediate task, the shared-evidence design may generalize to other multimodal industrial scenarios where multiple prediction outputs must remain mutually coherent, such as defect severity grading alongside spatial localization or multi-attribute quality assessment. The perturbation-based consistency principle is also not limited to the specific token-suppression strategy used here; alternative perturbation schemes, such as additive noise or attention dropout, could be explored to diversify the cross-modal alignment signal. Scaling the bottleneck to higher-resolution features and integrating richer textual supervision from structured inspection databases are promising directions for extending this framework to more complex industrial reasoning tasks.
+
+\section{Conclusion}
+
+We presented a multimodal framework for controlled grounded industrial defect explanation. Anomaly localization and language statements are often generated from disconnected evidence; we address this by introducing a shared evidence bottleneck and cross-modal consistency learning that encourages the two outputs to respond coherently under evidence perturbation. Experiments on MVTec AD, VisA, and MVTec LOCO demonstrate consistent improvements in perturbation consistency score and grounding score while maintaining competitive detection performance, and ablation studies confirm that both the shared bottleneck and the consistency objective are necessary for these gains. The resulting framework offers a concrete, testable path toward grounded and auditable industrial defect understanding while remaining lightweight enough for realistic validation on standard benchmarks.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{paper}
+
+\end{document}

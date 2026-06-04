@@ -1,0 +1,37 @@
+# Data directories (too large for git)
+data/mvtec_ad/
+data/mvtec_ad_hf/
+data/mvtec_hf2/
+*.tar
+*.tar.xz
+*.tar.gz
+*.zip
+
+# Cache and temporary files
+__pycache__/
+*.pyc
+*.pyo
+*.cache/
+.huggingface/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Model checkpoints
+*.ckpt
+*.pth
+*.pt
+*.onnx
+*.bin
+
+# Logs
+!*.log
+runs/
+wandb/

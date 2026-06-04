@@ -1,0 +1,257 @@
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{
+  arrows.meta,
+  calc,
+  positioning,
+  fit,
+  backgrounds,
+  decorations.pathreplacing
+}
+\pagestyle{empty}
+\newsavebox{\figbox}
+
+% ── colour palette ──────────────────────────────────────────────
+\definecolor{encBlue}{HTML}{DCEEFB}
+\definecolor{encBorder}{HTML}{6AABD2}
+\definecolor{bnkAmber}{HTML}{FFF3CD}
+\definecolor{bnkBorder}{HTML}{D4A017}
+\definecolor{tokOrange}{HTML}{F5C56C}
+\definecolor{locGreen}{HTML}{D5F5E3}
+\definecolor{locBorder}{HTML}{27AE60}
+\definecolor{txtPurple}{HTML}{E8DAEF}
+\definecolor{txtBorder}{HTML}{8E44AD}
+\definecolor{pertRed}{HTML}{FADBD8}
+\definecolor{pertBorder}{HTML}{E74C3C}
+\definecolor{lossGray}{HTML}{F2F3F4}
+\definecolor{arrowGray}{HTML}{555555}
+
+% ── common styles ───────────────────────────────────────────────
+\tikzset{
+  base/.style={
+    draw, rounded corners=2pt, minimum height=9mm,
+    font=\footnotesize\sffamily, align=center, inner sep=4pt,
+    line width=0.5pt,
+  },
+  encoder/.style={base, fill=encBlue, draw=encBorder, minimum width=24mm},
+  bnkbox/.style={base, fill=bnkAmber, draw=bnkBorder, minimum width=24mm},
+  locbox/.style={base, fill=locGreen, draw=locBorder, minimum width=30mm},
+  txtbox/.style={base, fill=txtPurple, draw=txtBorder, minimum width=30mm},
+  pertbox/.style={base, fill=pertRed, draw=pertBorder, minimum width=20mm,
+                  dashed, line width=0.6pt},
+  lossbox/.style={base, fill=lossGray, draw=arrowGray, minimum width=14mm,
+                  minimum height=6mm, font=\scriptsize\sffamily},
+  tok/.style={draw=bnkBorder, fill=tokOrange, minimum width=3.5mm,
+              minimum height=5.5mm, rounded corners=1pt, inner sep=0pt},
+  tokg/.style={tok, fill=tokOrange!25, draw=pertBorder, dashed},
+  arr/.style={-{Stealth[length=2.2mm]}, line width=0.5pt, arrowGray},
+  darr/.style={arr, dashed, pertBorder},
+  lbl/.style={font=\scriptsize\sffamily, arrowGray},
+}
+
+\begin{document}
+\begin{lrbox}{\figbox}%
+\begin{tikzpicture}[node distance=5mm and 8mm]
+
+% ════════════════════════════════════════════════════════════════
+%  1. INPUT + ENCODER
+% ════════════════════════════════════════════════════════════════
+
+\node[base, draw=arrowGray, fill=white,
+      minimum width=12mm, minimum height=12mm,
+      font=\scriptsize\sffamily] (img) {Input\\[-1pt]Image $I$};
+
+\node[encoder, right=10mm of img] (enc)
+  {Frozen CLIP\\[-1pt]ViT-B/16};
+\node[font=\scriptsize, encBorder, anchor=north east] at (enc.north east) {$\ast$};
+
+\draw[arr] (img) -- (enc);
+
+\coordinate (featEnd) at ($(enc.east)+(16mm,0)$);
+\draw[arr] (enc.east) -- (featEnd)
+  node[midway, above, lbl] {$F\!\in\!\mathbb{R}^{N\times d}$};
+
+% ════════════════════════════════════════════════════════════════
+%  2. SHARED EVIDENCE BOTTLENECK
+% ════════════════════════════════════════════════════════════════
+
+\node[bnkbox, right=18mm of enc] (xattn)
+  {2-Layer\\[-1pt]Cross-Attention};
+
+\node[base, draw=bnkBorder, fill=bnkAmber!60, minimum width=18mm,
+      below=5mm of xattn, font=\scriptsize\sffamily] (queries)
+  {Learned Queries\\[-1pt]($K\!=\!8$)};
+\draw[arr] (queries) -- (xattn) node[midway, right, lbl] {Q};
+\draw[arr] (featEnd) -- (xattn.west) node[midway, above, lbl] {K, V};
+
+% Evidence tokens
+\foreach \i in {1,...,8}{
+  \node[tok] (t\i) at ($(xattn.east)+(8mm+\i*5mm, 0)$) {};
+}
+\draw[arr] (xattn.east) -- (t1.west);
+\node[above=1.5mm of t4.north, anchor=south, lbl] (tokLbl)
+  {Evidence Tokens $B\!=\!\{b_1,\dots,b_8\}$};
+
+\begin{scope}[on background layer]
+  \node[draw=bnkBorder, dashed, rounded corners=4pt, fill=bnkAmber!12,
+        inner sep=5pt,
+        fit=(xattn)(queries)(t1)(t8)(tokLbl),
+        label={[font=\scriptsize\sffamily\bfseries, bnkBorder]
+               above left:Shared Evidence Bottleneck}] (bnkRgn) {};
+\end{scope}
+
+% ════════════════════════════════════════════════════════════════
+%  3. DUAL BRANCH
+% ════════════════════════════════════════════════════════════════
+
+\coordinate (fork) at ($(t8.east)+(5mm,0)$);
+\draw[arr] (t8.east) -- (fork);
+
+% -- Localisation (upper) --
+\node[locbox, above right=10mm and 10mm of fork] (loc)
+  {3-Stage Mask Decoder\\[-1pt]{\scriptsize(U-Net upsampling)}};
+\draw[arr] (fork) |- (loc.west);
+
+\node[base, draw=locBorder, fill=locGreen!35,
+      right=8mm of loc, minimum width=14mm, minimum height=10mm,
+      font=\scriptsize\sffamily] (mhat)
+  {$\hat{M}$\\[-1pt]{\tiny Anomaly Map}};
+\draw[arr] (loc) -- (mhat);
+
+\node[lossbox, below=2mm of mhat, font=\scriptsize] (Lloc)
+  {$\mathcal{L}_{\text{loc}}$};
+
+% -- Explanation (lower) --
+\node[txtbox, below right=10mm and 10mm of fork] (txt)
+  {2-Layer Transformer\\[-1pt]{\scriptsize(hidden\,=\,256)}};
+\draw[arr] (fork) |- (txt.west);
+
+\node[base, draw=txtBorder, fill=txtPurple!35,
+      right=8mm of txt, minimum width=18mm, minimum height=10mm,
+      font=\scriptsize\sffamily, text width=20mm] (that)
+  {$\hat{T}$\\[-1pt]{\tiny\itshape``scratch on\\[-2pt]upper-left''}};
+\draw[arr] (txt) -- (that);
+
+\node[lossbox, below=2mm of that, font=\scriptsize] (Ltxt)
+  {$\mathcal{L}_{\text{txt}}$};
+
+% ════════════════════════════════════════════════════════════════
+%  4. TRAINING-ONLY PERTURBATION  (well below both branches)
+% ════════════════════════════════════════════════════════════════
+
+% Place importance scoring well below the explanation branch
+\node[pertbox, minimum width=18mm, minimum height=7mm,
+      font=\scriptsize\sffamily,
+      below=40mm of fork] (impscore)
+  {Importance\\[-1pt]Scoring};
+
+% feedback arrow from loc branch
+\draw[darr] (loc.south) -- ++(0,-3mm) -| (impscore.north)
+  node[pos=0.25, right=1pt, lbl, text=pertBorder] {\tiny attn contrib.};
+
+% soft suppression
+\node[pertbox, minimum width=20mm, left=10mm of impscore,
+      font=\scriptsize\sffamily] (suppress)
+  {Soft Suppression\\[-1pt]$\alpha\!=\!0.1$};
+\draw[darr] (impscore.west) -- (suppress.east)
+  node[midway, above, lbl, text=pertBorder] {\tiny top-2};
+
+% perturbed tokens B'
+\foreach \i in {1,...,8}{
+  \pgfmathparse{(\i==3 || \i==6) ? 1 : 0}
+  \ifnum\pgfmathresult=1
+    \node[tokg] (pt\i) at ($(suppress.south)+({\i*5mm-22.5mm}, -12mm)$) {};
+  \else
+    \node[tok]  (pt\i) at ($(suppress.south)+({\i*5mm-22.5mm}, -12mm)$) {};
+  \fi
+}
+\draw[darr] (suppress.south) -- ++(0,-5mm) -| (pt4.north);
+\node[below=1mm of pt5, lbl, text=pertBorder] (bpLbl)
+  {Perturbed $B'$};
+
+% perturbed outputs
+\node[base, draw=pertBorder, fill=pertRed!40, dashed,
+      minimum width=13mm, minimum height=9mm,
+      font=\scriptsize\sffamily] (mhatP)
+  at ($(impscore.east)+(22mm, 0)$)
+  {$\hat{M}'$};
+
+\node[base, draw=pertBorder, fill=pertRed!40, dashed,
+      below=8mm of mhatP, minimum width=13mm, minimum height=9mm,
+      font=\scriptsize\sffamily] (thatP)
+  {$\hat{T}'$};
+
+% B' -> both perturbed outputs
+\draw[darr] (pt8.east) -- ++(5mm,0) |- (mhatP.west)
+  node[pos=0.25, above right, lbl, text=pertBorder] {\tiny re-decode};
+\draw[darr] (pt8.east) -- ++(5mm,0) |- (thatP.west);
+
+% delta_loc
+\node[lossbox, fill=pertRed!15, draw=pertBorder,
+      right=8mm of mhatP, minimum width=10mm, font=\scriptsize] (dloc)
+  {$\Delta_{\text{loc}}$};
+% arrow: original M̂ down to Δ_loc
+\draw[darr] (mhat.south) -- ++(0,-3mm) -| (dloc.north);
+\draw[darr] (mhatP.east) -- (dloc.west);
+
+% delta_txt
+\node[lossbox, fill=pertRed!15, draw=pertBorder,
+      right=8mm of thatP, minimum width=10mm, font=\scriptsize] (dtxt)
+  {$\Delta_{\text{txt}}$};
+% arrow: original T̂ down to Δ_txt
+\draw[darr] (that.south) -- ++(0,-3mm) -| (dtxt.south);
+\draw[darr] (thatP.east) -- (dtxt.west);
+
+% L_cons
+\coordinate (dMid) at ($(dloc.east)!0.5!(dtxt.east)$);
+\node[lossbox, fill=pertRed!25, draw=pertBorder,
+      right=7mm of dMid, minimum width=20mm, font=\scriptsize] (Lcons)
+  {$\mathcal{L}_{\text{cons}}$};
+\draw[darr] (dloc.east) -- ++(2mm,0) |- (Lcons.north west);
+\draw[darr] (dtxt.east) -- ++(2mm,0) |- (Lcons.south west);
+
+\node[below=1mm of Lcons, font=\tiny\sffamily, text=pertBorder] (lconsNote)
+  {$|\mathrm{norm}(\Delta_{\text{loc}})-\mathrm{norm}(\Delta_{\text{txt}})|$};
+
+% training-only enclosure
+\begin{scope}[on background layer]
+  \node[draw=pertBorder, dashed, line width=0.7pt, rounded corners=5pt,
+        fill=pertRed!5, inner sep=8pt,
+        fit=(impscore)(suppress)(pt1)(pt8)(bpLbl)(mhatP)(thatP)(dloc)(dtxt)(Lcons)(lconsNote),
+        label={[font=\scriptsize\sffamily\bfseries, text=pertBorder]
+               above right:Training Only}] (trainBox) {};
+\end{scope}
+
+% ════════════════════════════════════════════════════════════════
+%  5. TOTAL LOSS (bottom)
+% ════════════════════════════════════════════════════════════════
+
+\node[base, draw=arrowGray, fill=lossGray,
+      minimum width=80mm, minimum height=8mm,
+      font=\footnotesize,
+      below=8mm of trainBox] (totalloss)
+  {$\mathcal{L}
+     = \mathcal{L}_{\text{loc}}
+     + \lambda_{\text{txt}}\,\mathcal{L}_{\text{txt}}
+     + \lambda_{\text{cons}}\,\mathcal{L}_{\text{cons}}$};
+
+\end{tikzpicture}%
+\end{lrbox}%
+%
+% ── auto-crop ─────────────────────────────────────────────────
+\newlength{\fw}\newlength{\fh}\newlength{\fd}%
+\setlength{\fw}{\wd\figbox}%
+\setlength{\fh}{\ht\figbox}%
+\setlength{\fd}{\dp\figbox}%
+\pdfpagewidth=\dimexpr\fw+8pt\relax
+\pdfpageheight=\dimexpr\fh+\fd+8pt\relax
+\setbox0=\vbox to \pdfpageheight{%
+  \vfil
+  \hbox to \pdfpagewidth{\hfil\usebox{\figbox}\hfil}%
+  \vfil
+}%
+\shipout\box0
+\end{document}

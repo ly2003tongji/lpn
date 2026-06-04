@@ -1,0 +1,81 @@
+This is BibTeX, Version 0.99e (TeX Live 2026)
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: paper_original.aux
+The style file: ACM-Reference-Format.bst
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated wiz_functions (elt_size=4) to 6000 items from 3000.
+Database file #1: paper.bib
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated wiz_functions (elt_size=4) to 9000 items from 6000.
+Reallocated glb_str_ptr (elt_size=4) to 20 items from 10.
+Reallocated global_strs (elt_size=200001) to 20 items from 10.
+Reallocated glb_str_end (elt_size=4) to 20 items from 10.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Warning--empty address in batzner2024efficientad
+Warning--empty address in bergmann2020uninformed
+Warning--empty address in caron2021dino
+Warning--empty address in deng2022reverse
+Warning--empty publisher in dosovitskiy2021vit
+Warning--empty address in dosovitskiy2021vit
+Warning--page numbers missing in both pages and numpages fields in dosovitskiy2021vit
+Warning--empty address in gudovskiy2022cflow
+Warning--empty address in he2016resnet
+Warning--empty address in liu2023llava
+Warning--page numbers missing in both pages and numpages fields in liu2023llava
+Warning--empty address in liu2023simplenet
+Warning--no number and no volume in oquab2024dinov2
+Warning--page numbers missing in both pages and numpages fields in oquab2024dinov2
+Warning--empty address in radford2021clip
+Warning--empty address in selvaraju2017gradcam
+Warning--empty publisher in tishby2000information
+Warning--empty address in tishby2000information
+Warning--empty address in tishby2015deep
+Warning--empty address in vaswani2017attention
+Warning--page numbers missing in both pages and numpages fields in vaswani2017attention
+Warning--empty address in you2022uniad
+Warning--page numbers missing in both pages and numpages fields in you2022uniad
+Warning--empty address in zhang2023destseg
+Warning--empty address in zhu2024inctrl
+You've used 39 entries,
+            6273 wiz_defined-function locations,
+            1722 strings with 27330 characters,
+and the built_in function-call counts, 49268 in all, are:
+= -- 5279
+> -- 2048
+< -- 0
++ -- 715
+- -- 681
+* -- 3867
+:= -- 5015
+add.period$ -- 197
+call.type$ -- 39
+change.case$ -- 375
+chr.to.int$ -- 38
+cite$ -- 64
+duplicate$ -- 4401
+empty$ -- 3059
+format.name$ -- 836
+if$ -- 11470
+int.to.chr$ -- 3
+int.to.str$ -- 1
+missing$ -- 157
+newline$ -- 333
+num.names$ -- 272
+pop$ -- 1891
+preamble$ -- 1
+purify$ -- 685
+quote$ -- 0
+skip$ -- 1680
+stack$ -- 0
+substring$ -- 3545
+swap$ -- 466
+text.length$ -- 0
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 1122
+warning$ -- 25
+while$ -- 210
+width$ -- 0
+write$ -- 793
+(There were 25 warnings)

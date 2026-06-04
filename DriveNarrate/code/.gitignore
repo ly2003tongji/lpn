@@ -1,0 +1,7 @@
+.pycache/
+__pycache__/
+*.pyc
+outputs/*
+!outputs/logs/
+!outputs/logs/**/*.log
+!*.log

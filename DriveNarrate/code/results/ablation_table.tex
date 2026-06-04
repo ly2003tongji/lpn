@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{Core ablation study on nuScenes val set.}
+\label{tab:ablation}
+\small
+\begin{tabular}{l|cc|ccc|cc}
+\toprule
+Method & ADE$\downarrow$ & FDE$\downarrow$ & CR$\downarrow$ & CR\textsubscript{lon}$\downarrow$ & CR\textsubscript{lat}$\downarrow$ & SSA$\uparrow$ & PA$\uparrow$ \\
+\midrule
+  Parallel-Dec. & 0.95 & 2.00 & 2.2 & \textbf{2.2} & \textbf{0.0} & 81.5 & \textbf{94.8} \\
+  Shared-Latent & 0.98 & 2.06 & 0.4 & \textbf{0.4} & \textbf{0.0} & 81.9 & 0.0 \\
+  Static-Slot & 0.94 & 2.00 & 1.1 & \textbf{1.1} & \textbf{0.0} & 82.4 & 92.8 \\
+  Full-Context & 0.94 & 2.00 & 0.4 & \textbf{0.4} & \textbf{0.0} & 81.2 & \textbf{94.8} \\
+\midrule
+  Ours w/o CCL & \textbf{0.93} & \textbf{1.99} & 1.2 & \textbf{1.2} & \textbf{0.0} & \textbf{82.5} & 88.5 \\
+  \textbf{Ours (Full)} & 0.93 & 2.00 & \textbf{0.0} & \textbf{0.0} & \textbf{0.0} & 81.5 & 93.7 \\
+\bottomrule
+\end{tabular}
+\end{table}

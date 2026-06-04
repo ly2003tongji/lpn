@@ -1,0 +1,49 @@
+{
+  "dataset": {
+    "kind": "dummy",
+    "num_train_samples": 128,
+    "num_val_samples": 32,
+    "ego_feature_dim": 512,
+    "agent_feature_dim": 512,
+    "map_feature_dim": 512,
+    "max_agents": 12,
+    "max_maps": 20,
+    "trajectory_horizon": 6,
+    "explanation_length": 32,
+    "vocab_size": 512,
+    "pad_token_id": 0,
+    "bos_token_id": 1,
+    "eos_token_id": 2
+  },
+  "model": {
+    "hidden_dim": 512,
+    "num_heads": 8,
+    "num_layers": 4,
+    "dropout": 0.1,
+    "top_k": 8,
+    "relation_radius": 35.0,
+    "gumbel_temperature": 1.0,
+    "max_generation_length": 32
+  },
+  "training": {
+    "seed": 42,
+    "device": "cuda",
+    "batch_size": 8,
+    "num_epochs": 3,
+    "learning_rate": 0.0002,
+    "weight_decay": 0.05,
+    "grad_clip_norm": 1.0,
+    "lambda_exp": 1.0,
+    "lambda_sparse": 0.1,
+    "lambda_cf": 0.3,
+    "num_workers": 0,
+    "log_every": 10,
+    "output_dir": "outputs/lite",
+    "lr_scheduler": "cosine",
+    "warmup_steps": 500,
+    "gumbel_anneal": true,
+    "gumbel_min_temp": 0.1,
+    "use_amp": true,
+    "model_variant": "ours"
+  }
+}

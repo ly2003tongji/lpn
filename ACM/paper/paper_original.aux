@@ -1,0 +1,171 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{akcay2018ganomaly,zavrtanik2021draem}
+\citation{roth2022patchcore,defard2021padim}
+\citation{radford2021clip,dosovitskiy2021vit}
+\citation{pang2021deep}
+\@writefile{toc}{\contentsline {section}{Abstract}{1}{section*.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Motivation of grounded industrial defect explanation. Existing multimodal inspection systems may generate fluent descriptions that are only weakly grounded in the visual evidence used for anomaly localization. Our framework instead couples localization and explanation through shared evidence, encouraging both outputs to depend on the same defect-relevant cues.}}{1}{figure.caption.5}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:teaser}{{1}{1}{Motivation of grounded industrial defect explanation. Existing multimodal inspection systems may generate fluent descriptions that are only weakly grounded in the visual evidence used for anomaly localization. Our framework instead couples localization and explanation through shared evidence, encouraging both outputs to depend on the same defect-relevant cues}{figure.caption.5}{}}
+\citation{akcay2018ganomaly}
+\citation{zavrtanik2021draem}
+\citation{bergmann2020uninformed}
+\citation{wang2021stfpm}
+\citation{deng2022reverse}
+\citation{roth2022patchcore}
+\citation{defard2021padim}
+\citation{gudovskiy2022cflow}
+\citation{he2016resnet}
+\citation{caron2021dino}
+\citation{oquab2024dinov2}
+\citation{yu2021fastflow}
+\citation{zhang2023destseg}
+\citation{liu2023simplenet}
+\citation{batzner2024efficientad}
+\citation{you2022uniad}
+\citation{huang2022regad}
+\citation{bergmann2019mvtec}
+\citation{zou2022visa}
+\citation{bergmann2022mvtec}
+\citation{pang2021deep}
+\citation{radford2021clip}
+\citation{jeong2023winclip}
+\citation{zhou2024anomalyclip}
+\citation{chen2023aprilgan}
+\citation{zhu2024inctrl}
+\citation{gu2024anomalygpt}
+\citation{li2023myriad}
+\citation{cai2024eiad}
+\citation{wu2025mmad}
+\citation{liu2023llava}
+\citation{selvaraju2017gradcam}
+\citation{ribeiro2016lime}
+\citation{tishby2000information,tishby2015deep}
+\citation{koh2020concept}
+\citation{radford2021clip,dosovitskiy2021vit}
+\citation{vaswani2017attention}
+\citation{tishby2000information}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{2}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Industrial Anomaly Detection}{2}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Vision-Language and Multimodal Industrial Inspection}{2}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Explainable and Grounded Multimodal Learning}{2}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Method}{2}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Problem Formulation}{2}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Overview}{2}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Shared Evidence Bottleneck}{2}{subsection.3.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Overview of the proposed framework. The model extracts defect-relevant visual features, compresses them into a shared evidence bottleneck, and decodes both anomaly localization and textual explanation from the same compact representation. During training, perturbation-based consistency learning suppresses top-response evidence tokens and aligns the responses of the two branches under evidence removal.}}{3}{figure.caption.6}\protected@file@percent }
+\newlabel{fig:architecture}{{2}{3}{Overview of the proposed framework. The model extracts defect-relevant visual features, compresses them into a shared evidence bottleneck, and decodes both anomaly localization and textual explanation from the same compact representation. During training, perturbation-based consistency learning suppresses top-response evidence tokens and aligns the responses of the two branches under evidence removal}{figure.caption.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Dual-Branch Prediction}{3}{subsection.3.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.5}Cross-Modal Consistency Learning}{3}{subsection.3.5}\protected@file@percent }
+\citation{bergmann2019mvtec}
+\citation{zou2022visa}
+\citation{bergmann2022mvtec}
+\citation{wu2025mmad}
+\citation{roth2022patchcore}
+\citation{zavrtanik2021draem}
+\citation{deng2022reverse}
+\citation{batzner2024efficientad}
+\citation{jeong2023winclip}
+\citation{zhou2024anomalyclip}
+\citation{gu2024anomalygpt}
+\citation{cai2024eiad}
+\citation{wu2025mmad}
+\citation{radford2021clip,dosovitskiy2021vit}
+\citation{ronneberger2015unet}
+\citation{vaswani2017attention}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Experiments}{4}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Datasets}{4}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Baselines}{4}{subsection.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Evaluation Protocol}{4}{subsection.4.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Implementation Details}{4}{subsection.4.4}\protected@file@percent }
+\citation{gu2024anomalygpt}
+\citation{cai2024eiad}
+\citation{roth2022patchcore}
+\citation{zavrtanik2021draem}
+\citation{jeong2023winclip}
+\citation{zhou2024anomalyclip}
+\citation{gu2024anomalygpt}
+\citation{cai2024eiad}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Summary comparison across representative baselines. We report perturbation consistency score (PCS) as the primary metric, grounding score (GS) as an auxiliary metric, and pixel-level anomaly localization performance as the retention metric. Our method improves PCS and GS while maintaining competitive localization quality.}}{5}{figure.caption.8}\protected@file@percent }
+\newlabel{fig:metric-summary}{{3}{5}{Summary comparison across representative baselines. We report perturbation consistency score (PCS) as the primary metric, grounding score (GS) as an auxiliary metric, and pixel-level anomaly localization performance as the retention metric. Our method improves PCS and GS while maintaining competitive localization quality}{figure.caption.8}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Main Results}{5}{subsection.4.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.6}Ablation Study and Mechanism Analysis}{5}{subsection.4.6}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Matched comparison on MVTec AD for anomaly localization and controlled defect-statement grounding. PCS is the primary metric because it directly measures whether localization and explanation respond coherently under evidence suppression. GS complements PCS by checking whether the generated defect attributes are supported by image labels and anomaly-mask location. This table contains only the explanation-capable baselines that are the closest supervised or adaptation-based controls for our setting. Per-dataset results are reported in Table\nonbreakingspace \ref {tab:dataset-matched}.}}{6}{table.caption.7}\protected@file@percent }
+\newlabel{tab:main-results}{{1}{6}{Matched comparison on MVTec AD for anomaly localization and controlled defect-statement grounding. PCS is the primary metric because it directly measures whether localization and explanation respond coherently under evidence suppression. GS complements PCS by checking whether the generated defect attributes are supported by image labels and anomaly-mask location. This table contains only the explanation-capable baselines that are the closest supervised or adaptation-based controls for our setting. Per-dataset results are reported in Table~\ref {tab:dataset-matched}}{table.caption.7}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Contextual operating points from pure-vision and zero-shot references. These methods are reported separately because they occupy different supervision regimes from the matched explanation-capable comparison in Table\nonbreakingspace \ref {tab:main-results}.}}{6}{table.caption.9}\protected@file@percent }
+\newlabel{tab:contextual-results}{{2}{6}{Contextual operating points from pure-vision and zero-shot references. These methods are reported separately because they occupy different supervision regimes from the matched explanation-capable comparison in Table~\ref {tab:main-results}}{table.caption.9}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Per-dataset breakdown on representative industrial benchmarks.}}{6}{table.caption.10}\protected@file@percent }
+\newlabel{tab:dataset-breakdown}{{3}{6}{Per-dataset breakdown on representative industrial benchmarks}{table.caption.10}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.7}Sensitivity to Bottleneck Size and Perturbation Strength}{6}{subsection.4.7}\protected@file@percent }
+\citation{cai2024eiad}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Matched per-dataset comparison across explanation-capable baselines. The gain over MTL-Naive and other explanation-capable controls remains visible within each dataset rather than only after aggregation.}}{7}{table.caption.11}\protected@file@percent }
+\newlabel{tab:dataset-matched}{{4}{7}{Matched per-dataset comparison across explanation-capable baselines. The gain over MTL-Naive and other explanation-capable controls remains visible within each dataset rather than only after aggregation}{table.caption.11}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Ablation study on the proposed design choices. The comparison isolates whether the gains come from shared evidence, perturbation-based consistency learning, or both.}}{7}{table.caption.12}\protected@file@percent }
+\newlabel{tab:ablation}{{5}{7}{Ablation study on the proposed design choices. The comparison isolates whether the gains come from shared evidence, perturbation-based consistency learning, or both}{table.caption.12}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Three-seed stability analysis on the strongest matched baselines (MVTec AD). Low standard deviations confirm that the observed PCS and GS improvements are reproducible across random seeds.}}{7}{table.caption.13}\protected@file@percent }
+\newlabel{tab:variance}{{6}{7}{Three-seed stability analysis on the strongest matched baselines (MVTec AD). Low standard deviations confirm that the observed PCS and GS improvements are reproducible across random seeds}{table.caption.13}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.8}Statistical Stability and Category-Wise Dispersion}{7}{subsection.4.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.9}Qualitative Study}{7}{subsection.4.9}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Visualization of shared evidence tokens and perturbation responses. Top-response tokens concentrate on defect-relevant regions; after suppression, both the anomaly map and explanation change coherently.}}{7}{figure.caption.14}\protected@file@percent }
+\newlabel{fig:token-vis}{{4}{7}{Visualization of shared evidence tokens and perturbation responses. Top-response tokens concentrate on defect-relevant regions; after suppression, both the anomaly map and explanation change coherently}{figure.caption.14}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Discussion}{7}{section.5}\protected@file@percent }
+\bibstyle{ACM-Reference-Format}
+\bibdata{paper}
+\bibcite{akcay2018ganomaly}{{1}{2018}{{Akcay et~al\mbox  {.}}}{{}}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Qualitative comparison of localization and explanation. Our framework produces defect explanations more closely aligned with the localized anomaly evidence than baseline methods.}}{8}{figure.caption.15}\protected@file@percent }
+\newlabel{fig:qualitative}{{5}{8}{Qualitative comparison of localization and explanation. Our framework produces defect explanations more closely aligned with the localized anomaly evidence than baseline methods}{figure.caption.15}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Perturbation-based consistency analysis. When defect-relevant evidence is suppressed, the proposed model shows aligned changes in both anomaly localization and textual explanation.}}{8}{figure.caption.16}\protected@file@percent }
+\newlabel{fig:perturbation}{{6}{8}{Perturbation-based consistency analysis. When defect-relevant evidence is suppressed, the proposed model shows aligned changes in both anomaly localization and textual explanation}{figure.caption.16}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Conclusion}{8}{section.6}\protected@file@percent }
+\bibcite{batzner2024efficientad}{{2}{2024}{{Batzner et~al\mbox  {.}}}{{}}}
+\bibcite{bergmann2022mvtec}{{3}{2022}{{Bergmann et~al\mbox  {.}}}{{}}}
+\bibcite{bergmann2019mvtec}{{4}{2019}{{Bergmann et~al\mbox  {.}}}{{}}}
+\bibcite{bergmann2020uninformed}{{5}{2020}{{Bergmann et~al\mbox  {.}}}{{}}}
+\bibcite{caron2021dino}{{6}{2021}{{Caron et~al\mbox  {.}}}{{}}}
+\bibcite{chen2023aprilgan}{{7}{2023}{{Chen et~al\mbox  {.}}}{{}}}
+\bibcite{defard2021padim}{{8}{2021}{{Defard et~al\mbox  {.}}}{{}}}
+\bibcite{deng2022reverse}{{9}{2022}{{Deng and Li}}{{}}}
+\bibcite{dosovitskiy2021vit}{{10}{2021}{{Dosovitskiy et~al\mbox  {.}}}{{}}}
+\bibcite{gu2024anomalygpt}{{11}{2024}{{Gu et~al\mbox  {.}}}{{}}}
+\bibcite{gudovskiy2022cflow}{{12}{2022}{{Gudovskiy et~al\mbox  {.}}}{{}}}
+\bibcite{he2016resnet}{{13}{2016}{{He et~al\mbox  {.}}}{{}}}
+\bibcite{huang2022regad}{{14}{2022}{{Huang et~al\mbox  {.}}}{{}}}
+\bibcite{jeong2023winclip}{{15}{2023}{{Jeong et~al\mbox  {.}}}{{}}}
+\bibcite{wu2025mmad}{{16}{2025}{{Jiang et~al\mbox  {.}}}{{}}}
+\bibcite{koh2020concept}{{17}{2020}{{Koh et~al\mbox  {.}}}{{}}}
+\bibcite{li2023myriad}{{18}{2023}{{Li et~al\mbox  {.}}}{{}}}
+\bibcite{liu2023llava}{{19}{2023a}{{Liu et~al\mbox  {.}}}{{}}}
+\bibcite{liu2023simplenet}{{20}{2023b}{{Liu et~al\mbox  {.}}}{{}}}
+\bibcite{oquab2024dinov2}{{21}{2024}{{Oquab et~al\mbox  {.}}}{{}}}
+\bibcite{pang2021deep}{{22}{2021}{{Pang et~al\mbox  {.}}}{{}}}
+\bibcite{radford2021clip}{{23}{2021}{{Radford et~al\mbox  {.}}}{{}}}
+\bibcite{ribeiro2016lime}{{24}{2016}{{Ribeiro et~al\mbox  {.}}}{{}}}
+\bibcite{ronneberger2015unet}{{25}{2015}{{Ronneberger et~al\mbox  {.}}}{{}}}
+\bibcite{roth2022patchcore}{{26}{2022}{{Roth et~al\mbox  {.}}}{{}}}
+\bibcite{selvaraju2017gradcam}{{27}{2017}{{Selvaraju et~al\mbox  {.}}}{{}}}
+\bibcite{tishby2000information}{{28}{2000}{{Tishby et~al\mbox  {.}}}{{}}}
+\bibcite{tishby2015deep}{{29}{2015}{{Tishby and Zaslavsky}}{{}}}
+\bibcite{vaswani2017attention}{{30}{2017}{{Vaswani et~al\mbox  {.}}}{{}}}
+\bibcite{wang2021stfpm}{{31}{2021}{{Wang et~al\mbox  {.}}}{{}}}
+\bibcite{you2022uniad}{{32}{2022}{{You et~al\mbox  {.}}}{{}}}
+\bibcite{yu2021fastflow}{{33}{2021}{{Yu et~al\mbox  {.}}}{{}}}
+\bibcite{zavrtanik2021draem}{{34}{2021}{{Zavrtanik et~al\mbox  {.}}}{{}}}
+\bibcite{zhang2023destseg}{{35}{2023}{{Zhang et~al\mbox  {.}}}{{}}}
+\bibcite{cai2024eiad}{{36}{2025}{{Zhang et~al\mbox  {.}}}{{}}}
+\bibcite{zhou2024anomalyclip}{{37}{2024}{{Zhou et~al\mbox  {.}}}{{}}}
+\bibcite{zhu2024inctrl}{{38}{2024}{{Zhu and Pang}}{{}}}
+\bibcite{zou2022visa}{{39}{2022}{{Zou et~al\mbox  {.}}}{{}}}
+\newlabel{tocindent-1}{0pt}
+\newlabel{tocindent0}{0pt}
+\newlabel{tocindent1}{4.185pt}
+\newlabel{tocindent2}{14.53499pt}
+\newlabel{tocindent3}{0pt}
+\newlabel{tocindent4}{0pt}
+\newlabel{tocindent5}{0pt}
+\@writefile{toc}{\contentsline {section}{References}{9}{section*.18}\protected@file@percent }
+\newlabel{TotPages}{{9}{9}{}{page.9}{}}
+\gdef \@abspage@last{9}

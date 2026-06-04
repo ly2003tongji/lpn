@@ -1,0 +1,193 @@
+%%% -*-BibTeX-*-
+%%% Do NOT edit. File created by BibTeX with style
+%%% ACM-Reference-Format-Journals [18-Jan-2012].
+
+\begin{thebibliography}{11}
+
+%%% ====================================================================
+%%% NOTE TO THE USER: you can override these defaults by providing
+%%% customized versions of any of these macros before the \bibliography
+%%% command.  Each of them MUST provide its own final punctuation,
+%%% except for \shownote{} and \showURL{}.  The latter two
+%%% do not use final punctuation, in order to avoid confusing it with
+%%% the Web address.
+%%%
+%%% To suppress output of a particular field, define its macro to expand
+%%% to an empty string, or better, \unskip, like this:
+%%%
+%%% \newcommand{\showURL}[1]{\unskip}   % LaTeX syntax
+%%%
+%%% \def \showURL #1{\unskip}           % plain TeX syntax
+%%%
+%%% ====================================================================
+
+\ifx \showCODEN    \undefined \def \showCODEN     #1{\unskip}     \fi
+\ifx \showISBNx    \undefined \def \showISBNx     #1{\unskip}     \fi
+\ifx \showISBNxiii \undefined \def \showISBNxiii  #1{\unskip}     \fi
+\ifx \showISSN     \undefined \def \showISSN      #1{\unskip}     \fi
+\ifx \showLCCN     \undefined \def \showLCCN      #1{\unskip}     \fi
+\ifx \shownote     \undefined \def \shownote      #1{#1}          \fi
+\ifx \showarticletitle \undefined \def \showarticletitle #1{#1}   \fi
+\ifx \showURL      \undefined \def \showURL       {\relax}        \fi
+% The following commands are used for tagged output and should be
+% invisible to TeX
+\providecommand\bibfield[2]{#2}
+\providecommand\bibinfo[2]{#2}
+\providecommand\natexlab[1]{#1}
+\providecommand\showeprint[2][]{arXiv:#2}
+
+\bibitem[Bergmann et~al\mbox{.}(2022)]%
+        {bergmann2022mvtec}
+\bibfield{author}{\bibinfo{person}{Paul Bergmann}, \bibinfo{person}{Kilian
+  Batzner}, \bibinfo{person}{Michael Fauser}, \bibinfo{person}{David
+  Sattlegger}, {and} \bibinfo{person}{Carsten Steger}.}
+  \bibinfo{year}{2022}\natexlab{}.
+\newblock \showarticletitle{Beyond Dents and Scratches: Logical Constraints in
+  Unsupervised Anomaly Detection and Localization}.
+\newblock \bibinfo{journal}{\emph{International Journal of Computer Vision}}
+  \bibinfo{volume}{130}, \bibinfo{number}{12} (\bibinfo{year}{2022}),
+  \bibinfo{pages}{3237--3254}.
+\newblock
+\href{https://doi.org/10.1007/s11263-022-01667-4}{doi:\nolinkurl{10.1007/s11263-022-01667-4}}
+
+
+\bibitem[Bergmann et~al\mbox{.}(2019)]%
+        {bergmann2019mvtec}
+\bibfield{author}{\bibinfo{person}{Paul Bergmann}, \bibinfo{person}{Michael
+  Fauser}, \bibinfo{person}{David Sattlegger}, {and} \bibinfo{person}{Carsten
+  Steger}.} \bibinfo{year}{2019}\natexlab{}.
+\newblock \showarticletitle{{MVTec AD} -- A Comprehensive Real-World Dataset
+  for Unsupervised Anomaly Detection}. In \bibinfo{booktitle}{\emph{Proceedings
+  of the IEEE/CVF Conference on Computer Vision and Pattern Recognition}}.
+  \bibinfo{publisher}{IEEE Computer Society}, \bibinfo{address}{Los Alamitos,
+  CA, USA}, \bibinfo{pages}{9592--9600}.
+\newblock
+\href{https://doi.org/10.1109/CVPR.2019.00982}{doi:\nolinkurl{10.1109/CVPR.2019.00982}}
+
+
+\bibitem[Gu et~al\mbox{.}(2024)]%
+        {gu2024anomalygpt}
+\bibfield{author}{\bibinfo{person}{Zhaopeng Gu}, \bibinfo{person}{Bingke Zhu},
+  \bibinfo{person}{Guibo Zhu}, \bibinfo{person}{Yingying Chen},
+  \bibinfo{person}{Ming Tang}, {and} \bibinfo{person}{Jinqiao Wang}.}
+  \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{{AnomalyGPT}: Detecting Industrial Anomalies Using
+  Large Vision-Language Models}. In \bibinfo{booktitle}{\emph{Proceedings of
+  the AAAI Conference on Artificial Intelligence}}. \bibinfo{publisher}{AAAI
+  Press}, \bibinfo{address}{Palo Alto, CA, USA}, \bibinfo{pages}{1932--1940}.
+\newblock
+\href{https://doi.org/10.1609/AAAI.V38I3.27963}{doi:\nolinkurl{10.1609/AAAI.V38I3.27963}}
+
+
+\bibitem[Jeong et~al\mbox{.}(2023)]%
+        {jeong2023winclip}
+\bibfield{author}{\bibinfo{person}{Jongheon Jeong}, \bibinfo{person}{Yang Zou},
+  \bibinfo{person}{Taewan Kim}, \bibinfo{person}{Dongqing Zhang},
+  \bibinfo{person}{Avinash Ravichandran}, {and} \bibinfo{person}{Onkar
+  Dabeer}.} \bibinfo{year}{2023}\natexlab{}.
+\newblock \showarticletitle{{WinCLIP}: Zero-/Few-Shot Anomaly Classification
+  and Segmentation}. In \bibinfo{booktitle}{\emph{Proceedings of the IEEE/CVF
+  Conference on Computer Vision and Pattern Recognition}}.
+  \bibinfo{publisher}{IEEE Computer Society}, \bibinfo{address}{Los Alamitos,
+  CA, USA}, \bibinfo{pages}{19606--19616}.
+\newblock
+\href{https://doi.org/10.1109/CVPR52729.2023.01878}{doi:\nolinkurl{10.1109/CVPR52729.2023.01878}}
+
+
+\bibitem[Jiang et~al\mbox{.}(2025)]%
+        {wu2025mmad}
+\bibfield{author}{\bibinfo{person}{Xi Jiang}, \bibinfo{person}{Jian Li},
+  \bibinfo{person}{Hanqiu Deng}, \bibinfo{person}{Yong Liu},
+  \bibinfo{person}{Bin-Bin Gao}, \bibinfo{person}{Yifeng Zhou},
+  \bibinfo{person}{Jialin Li}, \bibinfo{person}{Chengjie Wang}, {and}
+  \bibinfo{person}{Feng Zheng}.} \bibinfo{year}{2025}\natexlab{}.
+\newblock \bibinfo{title}{{MMAD}: A Comprehensive Benchmark for Multimodal
+  Large Language Models in Industrial Anomaly Detection}.
+\newblock \bibinfo{howpublished}{OpenReview}.
+\newblock
+\newblock
+\shownote{Accepted to ICLR 2025}.
+
+
+\bibitem[Koh et~al\mbox{.}(2020)]%
+        {koh2020concept}
+\bibfield{author}{\bibinfo{person}{Pang~Wei Koh}, \bibinfo{person}{Thao
+  Nguyen}, \bibinfo{person}{Yew~Siang Tang}, \bibinfo{person}{Stephen
+  Mussmann}, \bibinfo{person}{Emma Pierson}, \bibinfo{person}{Been Kim}, {and}
+  \bibinfo{person}{Percy Liang}.} \bibinfo{year}{2020}\natexlab{}.
+\newblock \showarticletitle{Concept Bottleneck Models}. In
+  \bibinfo{booktitle}{\emph{Proceedings of the 37th International Conference on
+  Machine Learning}} \emph{(\bibinfo{series}{Proceedings of Machine Learning
+  Research}, Vol.~\bibinfo{volume}{119})}. \bibinfo{publisher}{PMLR},
+  \bibinfo{address}{Virtual Event}, \bibinfo{pages}{5338--5348}.
+\newblock
+
+
+\bibitem[Roth et~al\mbox{.}(2022)]%
+        {roth2022patchcore}
+\bibfield{author}{\bibinfo{person}{Karsten Roth}, \bibinfo{person}{Latha
+  Pemula}, \bibinfo{person}{Joaquin Zepeda}, \bibinfo{person}{Bernhard
+  Sch{\"o}lkopf}, \bibinfo{person}{Thomas Brox}, {and} \bibinfo{person}{Peter
+  Gehler}.} \bibinfo{year}{2022}\natexlab{}.
+\newblock \showarticletitle{Towards Total Recall in Industrial Anomaly
+  Detection}. In \bibinfo{booktitle}{\emph{Proceedings of the IEEE/CVF
+  Conference on Computer Vision and Pattern Recognition}}.
+  \bibinfo{publisher}{IEEE Computer Society}, \bibinfo{address}{Los Alamitos,
+  CA, USA}, \bibinfo{pages}{14318--14328}.
+\newblock
+
+
+\bibitem[Zavrtanik et~al\mbox{.}(2021)]%
+        {zavrtanik2021draem}
+\bibfield{author}{\bibinfo{person}{Vitjan Zavrtanik}, \bibinfo{person}{Matej
+  Kristan}, {and} \bibinfo{person}{Danijel Sko{\v c}aj}.}
+  \bibinfo{year}{2021}\natexlab{}.
+\newblock \showarticletitle{{DRAEM} -- A Discriminatively Trained
+  Reconstruction Embedding for Surface Anomaly Detection}. In
+  \bibinfo{booktitle}{\emph{Proceedings of the IEEE/CVF International
+  Conference on Computer Vision}}. \bibinfo{publisher}{IEEE Computer Society},
+  \bibinfo{address}{Los Alamitos, CA, USA}, \bibinfo{pages}{8330--8339}.
+\newblock
+
+
+\bibitem[Zhang et~al\mbox{.}(2025)]%
+        {cai2024eiad}
+\bibfield{author}{\bibinfo{person}{Zongyun Zhang}, \bibinfo{person}{Jiacheng
+  Ruan}, \bibinfo{person}{Xian Gao}, \bibinfo{person}{Ting Liu}, {and}
+  \bibinfo{person}{Yuzhuo Fu}.} \bibinfo{year}{2025}\natexlab{}.
+\newblock \bibinfo{title}{{EIAD}: Explainable Industrial Anomaly Detection Via
+  Multi-Modal Large Language Models}.
+\newblock \bibinfo{howpublished}{arXiv preprint arXiv:2503.14162}.
+\newblock
+\newblock
+\shownote{Also presented at ICME 2025}.
+
+
+\bibitem[Zhou et~al\mbox{.}(2024)]%
+        {zhou2024anomalyclip}
+\bibfield{author}{\bibinfo{person}{Qihang Zhou}, \bibinfo{person}{Guansong
+  Pang}, \bibinfo{person}{Yu Tian}, \bibinfo{person}{Shibo He}, {and}
+  \bibinfo{person}{Jiming Chen}.} \bibinfo{year}{2024}\natexlab{}.
+\newblock \bibinfo{title}{{AnomalyCLIP}: Object-Agnostic Prompt Learning for
+  Zero-Shot Anomaly Detection}.
+\newblock \bibinfo{howpublished}{arXiv preprint arXiv:2401.11071}.
+\newblock
+\newblock
+\shownote{Accepted to ICLR 2024}.
+
+
+\bibitem[Zou et~al\mbox{.}(2022)]%
+        {zou2022visa}
+\bibfield{author}{\bibinfo{person}{Yang Zou}, \bibinfo{person}{Jongheon Jeong},
+  \bibinfo{person}{Latha Pemula}, \bibinfo{person}{Dongqing Zhang}, {and}
+  \bibinfo{person}{Onkar Dabeer}.} \bibinfo{year}{2022}\natexlab{}.
+\newblock \showarticletitle{{SPot-the-Difference}: Self-Supervised Pre-Training
+  for Anomaly Detection and Segmentation}. In
+  \bibinfo{booktitle}{\emph{Proceedings of the European Conference on Computer
+  Vision}}. \bibinfo{publisher}{Springer}, \bibinfo{address}{Cham,
+  Switzerland}, \bibinfo{pages}{392--408}.
+\newblock
+\href{https://doi.org/10.1007/978-3-031-20056-4_23}{doi:\nolinkurl{10.1007/978-3-031-20056-4_23}}
+
+
+\end{thebibliography}

@@ -1,0 +1,19 @@
+{
+  "requested_backbone": "auto",
+  "resolved_backbone": "vadv2",
+  "detected_backbones": [
+    "vadv2",
+    "vad"
+  ],
+  "recommended_priority": [
+    "diffusiondrive",
+    "vadv2",
+    "vad"
+  ],
+  "nuscenes_root": "/Users/hb40355/Desktop/DriveNarrate",
+  "backbone_root": "/Users/hb40355/Desktop/DriveNarrate/third_party/VAD",
+  "split": "mini",
+  "limit": 1,
+  "status": "scaffold_only",
+  "next_step": "Implement backbone-specific feature extraction for ego / agent / map tokens."
+}

@@ -1,0 +1,506 @@
+%% 
+%% Appendix / Supplementary Material for ACM MM 2026
+%% Paper: Multimodal Consistency Learning for Grounded Industrial Defect Explanation
+%%
+
+\appendix
+
+\section{Additional Implementation Details}
+\label{app:implementation}
+
+\subsection{Network Architecture Specifications}
+
+The complete architecture consists of the following components:
+
+\textbf{Visual Encoder:} We use CLIP ViT-B/16~\cite{radford2021clip} pretrained on LAION-400M~\cite{schuhmann2022laion}. The encoder is frozen during training and extracts patch features of size $(B, N, D)$ where $N=196$ patches and $D=768$ dimensions. Input images are resized to $224 \times 224$ pixels.
+
+\textbf{Shared Evidence Bottleneck:} The bottleneck uses $K=8$ learnable evidence tokens initialized randomly. These tokens attend to CLIP patch features through 2 layers of cross-attention with 8 heads. The bottleneck output has shape $(B, K, D)$.
+
+\textbf{Localization Head:} A lightweight 3-stage decoder inspired by U-Net~\cite{ronneberger2015unet}:
+\begin{itemize}
+    \item Stage 1: Linear projection $(B, K, D) \rightarrow (B, 256, 14, 14)$
+    \item Stage 2: Transposed convolution (stride 2) to $(B, 128, 28, 28)$
+    \item Stage 3: Transposed convolution (stride 2) to $(B, 64, 56, 56)$
+    \item Final: Bilinear upsampling to $(B, 1, 224, 224)$
+\end{itemize}
+
+\textbf{Explanation Head:} A 2-layer Transformer decoder with hidden size 256. The output vocabulary includes:
+\begin{itemize}
+    \item Defect presence: \{``defect detected'', ``no visible defect''\}
+    \item Defect type: \{``scratch'', ``dent'', ``contamination'', ``crack'', ``deformation'', etc.\}
+    \item Location: \{``top-left'', ``center'', ``bottom-right'', ``edge'', etc.\}
+    \item Severity: \{``minor'', ``moderate'', ``severe''\}
+\end{itemize}
+
+\subsection{Training Configuration}
+
+\textbf{Three-Stage Training Strategy:}
+\begin{enumerate}
+    \item \textbf{Stage 1 (Epochs 1-40):} Optimize only the localization branch with pixel-wise BCE loss. Learning rate $5 \times 10^{-4}$ with cosine decay.
+    
+    \item \textbf{Stage 2 (Epochs 41-80):} Add explanation head with cross-entropy loss. Joint training with $\lambda_{\text{loc}} = 1.0$, $\lambda_{\text{txt}} = 0.5$.
+    
+    \item \textbf{Stage 3 (Epochs 81-120):} Introduce consistency loss with linear warmup: $\lambda_{\text{cons}}$ increases from 0.0 to 0.25. The perturbation strength is $r=2$ (top-2 evidence tokens suppressed by factor $\alpha=0.1$).
+\end{enumerate}
+
+\textbf{Hyperparameters:}
+\begin{itemize}
+    \item Optimizer: AdamW with weight decay $10^{-4}$
+    \item Batch size: 64 (4 GPUs, 16 per GPU)
+    \item Learning rate scheduler: Cosine annealing with warmup (5 epochs)
+    \data augmentation: Random crop (0.8-1.0 scale), horizontal flip
+    \item Mixed precision: AMP enabled for faster training
+\end{itemize}
+
+\subsection{Computational Resources}
+
+All experiments were conducted on a server with 4$\times$ NVIDIA A100 GPUs (40GB VRAM each). Training time:
+\begin{itemize}
+    \item MVTec AD: $\sim$2 hours for 120 epochs
+    \item VisA: $\sim$3 hours for 120 epochs
+    \item MVTec LOCO: $\sim$2.5 hours for 120 epochs
+\end{itemize}
+
+Inference speed: $\sim$45 ms per image (batch size 1), including both localization and explanation generation.
+
+\section{Extended Dataset Details}
+\label{app:datasets}
+
+\subsection{MVTec AD}
+
+MVTec AD~\cite{bergmann2019mvtec} contains 5,354 images across 15 categories (10 object, 5 texture). We use the official train/test split:
+\begin{itemize}
+    \item Training: Only normal images (3,653 images)
+    \item Validation: 20\% of training normal images
+    \item Testing: All test images (1,701 images, including 568 anomalous)
+\end{itemize}
+
+Defect types include: scratch, contamination, crack, hole, squeeze, etc. Pixel-level annotations are provided for all anomalies.
+
+\subsection{VisA}
+
+VisA~\cite{zou2022visa} contains 10,821 images across 12 object categories. Key characteristics:
+\begin{itemize}
+    \item Larger scale and more diverse than MVTec AD
+    \item 9,621 normal images, 1,200 anomalous images
+    \item Pixel-level annotations for all anomalies
+    \item More challenging due to greater intra-class variation
+\end{itemize}
+
+We follow the official split and evaluate on all 12 categories.
+
+\subsection{MVTec LOCO}
+
+MVTec LOCO~\cite{bergmann2022mvtec} focuses on logical and structural anomalies:
+\begin{itemize}
+    \item 5 categories: breakfast\_box, juice\_bottle, pushpins, screw\_bag, splicing\_connectors
+    \item 3,644 images total
+    \item Two types of anomalies:
+    \begin{itemize}
+        \item \textbf{Structural:} Physical defects (cracks, dents)
+        \item \textbf{Logical:} Assembly errors (missing parts, wrong orientation)
+    \end{itemize}
+\end{itemize}
+
+Logical anomalies are particularly suitable for perturbation-based analysis because removing structural evidence should induce clearer explanation shifts.
+
+\subsection{Data Preprocessing}
+
+All images are preprocessed identically:
+\begin{enumerate}
+    \item Resize to $256 \times 256$
+    \item Center crop to $224 \times 224$
+    \item Normalize with ImageNet statistics: $\mu = [0.485, 0.456, 0.406]$, $\sigma = [0.229, 0.224, 0.225]$
+\end{enumerate}
+
+For MVTec LOCO, we additionally split the test good images into val/test (50\%/50\%) since no official validation split is provided.
+
+\section{Detailed Ablation Study Results}
+\label{app:ablation}
+
+\subsection{Per-Category Results on MVTec AD}
+
+Table~\ref{tab:per-category} shows the per-category breakdown of our full model on MVTec AD.
+
+\begin{table*}[t]
+  \caption{Per-category results on MVTec AD for the full model. PCS and GS vary across categories, with higher values on objects with clear defect patterns (bottle, capsule) and lower values on texture categories (carpet, leather).}
+  \label{tab:per-category}
+  \centering
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lcccccc}
+    \toprule
+    Category & Image AUROC & Pixel AUROC & AUPRO & PCS & GS \\
+    \midrule
+    Bottle & 99.2 & 98.5 & 95.3 & 0.96 & 0.82 \\
+    Cable & 97.8 & 96.9 & 91.2 & 0.91 & 0.75 \\
+    Capsule & 99.5 & 98.8 & 96.1 & 0.97 & 0.84 \\
+    Carpet & 98.1 & 97.2 & 92.5 & 0.89 & 0.73 \\
+    Grid & 97.5 & 96.8 & 90.8 & 0.88 & 0.71 \\
+    Hazelnut & 98.9 & 98.1 & 94.6 & 0.95 & 0.80 \\
+    Leather & 98.3 & 97.5 & 93.1 & 0.90 & 0.76 \\
+    Metal Nut & 98.7 & 97.9 & 93.8 & 0.94 & 0.79 \\
+    Pill & 99.1 & 98.3 & 95.0 & 0.96 & 0.81 \\
+    Screw & 96.8 & 95.9 & 89.7 & 0.87 & 0.70 \\
+    Tile & 98.5 & 97.6 & 93.4 & 0.92 & 0.77 \\
+    Toothbrush & 98.2 & 97.3 & 92.8 & 0.90 & 0.74 \\
+    Transistor & 97.9 & 97.0 & 91.5 & 0.89 & 0.72 \\
+    Wood & 98.0 & 97.1 & 92.3 & 0.88 & 0.73 \\
+    Zipper & 98.4 & 97.7 & 93.5 & 0.93 & 0.78 \\
+    \midrule
+    Mean & 98.3 & 97.5 & 93.2 & 0.93 & 0.78 \\
+    \bottomrule
+  \end{tabular}}
+\end{table*}
+
+\subsection{Complete Ablation with Standard Deviations}
+
+Table~\ref{tab:ablation-full} provides the complete ablation study with 3 random seeds.
+
+\begin{table}[t]
+  \caption{Complete ablation study on MVTec AD (3-seed mean $\pm$ std). The full model consistently outperforms all ablation variants across all metrics.}
+  \label{tab:ablation-full}
+  \centering
+  \small
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{lcccc}
+    \toprule
+    Variant & Pixel AUROC & AUPRO & PCS & GS \\
+    \midrule
+    Full model & 97.5$\pm$0.2 & 93.2$\pm$0.3 & 0.93$\pm$0.01 & 0.78$\pm$0.02 \\
+    w/o shared bottleneck & 96.4$\pm$0.3 & 91.7$\pm$0.4 & 0.68$\pm$0.02 & 0.62$\pm$0.02 \\
+    w/o consistency learning & 96.9$\pm$0.2 & 92.5$\pm$0.3 & 0.72$\pm$0.02 & 0.66$\pm$0.02 \\
+    Random token masking & 97.0$\pm$0.2 & 92.6$\pm$0.3 & 0.78$\pm$0.02 & 0.70$\pm$0.02 \\
+    Separate features & 96.1$\pm$0.3 & 91.2$\pm$0.4 & 0.63$\pm$0.02 & 0.59$\pm$0.02 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\subsection{Ablation Analysis}
+
+\textbf{w/o Shared Bottleneck:} Using two independent bottlenecks (one per branch) reduces PCS by 27\% (0.93$\rightarrow$0.68). This demonstrates that \emph{sharing} the evidence representation is critical, not just having a bottleneck structure.
+
+\textbf{w/o Consistency Learning:} Removing the perturbation-based consistency loss while keeping the shared bottleneck still results in a 23\% PCS drop (0.93$\rightarrow$0.72). This shows that representation sharing alone is insufficient; explicit alignment through perturbation is necessary.
+
+\textbf{Random Token Masking:} Replacing evidence-aware suppression with random masking yields a 16\% PCS reduction (0.93$\rightarrow$0.78). Targeted perturbation of top-response tokens is more effective than generic noise.
+
+\textbf{Separate Features:} The most decoupled configuration (no bottleneck, independent projected features) performs worst with 32\% PCS drop (0.93$\rightarrow$0.63). This confirms the necessity of an explicit bottleneck structure.
+
+\section{Hyperparameter Sensitivity Analysis}
+\label{app:hyperparameters}
+
+\subsection{Bottleneck Size $K$}
+
+We evaluate $K \in \{4, 8, 16\}$ evidence tokens (Table~\ref{tab:bottleneck-size}).
+
+\begin{table}[t]
+  \caption{Effect of bottleneck size $K$ on MVTec AD. $K=8$ provides the best trade-off between PCS and localization retention.}
+  \label{tab:bottleneck-size}
+  \centering
+  \small
+  \begin{tabular}{lccc}
+    \toprule
+    $K$ & PCS & Pixel AUROC & GS \\
+    \midrule
+    4 & 0.82 & 96.4 & 0.70 \\
+    8 & \textbf{0.93} & \textbf{97.5} & \textbf{0.78} \\
+    16 & 0.86 & 97.1 & 0.73 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Analysis:} 
+\begin{itemize}
+    \item $K=4$: Too restrictive, limiting the information flow to both branches. PCS drops by 12\%.
+    \item $K=8$: Optimal balance. Sufficient capacity for both localization and explanation.
+    \item $K=16$: More localization detail but weaker explanation control. The larger bottleneck dilutes the evidence alignment signal.
+\end{itemize}
+
+\subsection{Perturbation Strength $r$}
+
+We test suppression of $r \in \{1, 2, 3\}$ top-response evidence tokens (Table~\ref{tab:perturbation-strength}).
+
+\begin{table}[t]
+  \caption{Effect of perturbation strength $r$ (number of suppressed tokens) on MVTec AD. $r=2$ provides the best compromise.}
+  \label{tab:perturbation-strength}
+  \centering
+  \small
+  \begin{tabular}{lccc}
+    \toprule
+    $r$ & PCS & Pixel AUROC & GS \\
+    \midrule
+    1 & 0.84 & 97.4 & 0.74 \\
+    2 & \textbf{0.93} & \textbf{97.5} & \textbf{0.78} \\
+    3 & 0.87 & 96.5 & 0.71 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Analysis:}
+\begin{itemize}
+    \item $r=1$: Too weak to induce reliable cross-modal response changes. PCS drops by 10\%.
+    \item $r=2$: Optimal. Strong enough signal for consistency learning without damaging localization.
+    \item $r=3$: Too aggressive, suppressing too much evidence harms localization (1.0\% pixel AUROC drop).
+\end{itemize}
+
+\subsection{Consistency Loss Weight $\lambda_{\text{cons}}$}
+
+The consistency loss weight is linearly warmed up during Stage 3 (epochs 81-120):
+\begin{equation}
+\lambda_{\text{cons}}(t) = 0.25 \times \frac{t - 80}{40}, \quad t \in [81, 120]
+\end{equation}
+
+We tested alternative warmup strategies:
+\begin{itemize}
+    \item \textbf{Constant (0.25):} Training instability in early Stage 3, PCS = 0.89
+    \item \textbf{Linear (0.0$\rightarrow$0.25):} Stable training, PCS = 0.93 (chosen)
+    \item \textbf{Cosine (0.0$\rightarrow$0.25):} Similar to linear, PCS = 0.92
+\end{itemize}
+
+\section{Additional Qualitative Results}
+\label{app:qualitative}
+
+\subsection{Explanation Examples}
+
+Figure~\ref{fig:qualitative-appendix} shows additional qualitative comparisons between our method and baselines.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_qualitative_appendix.png}
+  \caption{Additional qualitative comparison on MVTec AD. For each sample, we show: (a) input image, (b) ground-truth mask, (c) our localization, (d) our explanation, (e) MTL-Naive explanation, (f) AnomalyGPT explanation. Our method produces explanations more closely aligned with the localized evidence.}
+  \label{fig:qualitative-appendix}
+\end{figure*}
+
+\textbf{Key Observations:}
+\begin{itemize}
+    \item \textbf{Defective Cases:} Our method correctly identifies defect type and location (e.g., ``scratch on the top-left region''). MTL-Naive sometimes generates generic descriptions (``surface defect detected'') that lack specificity. AnomalyGPT occasionally produces hallucinated details not present in the image.
+    
+    \item \textbf{Normal Cases:} Our method correctly outputs ``no visible defect detected'' with near-zero anomaly scores. MTL-Naive sometimes generates false defect mentions despite low anomaly scores.
+    
+    \item \textbf{Complex Defects:} For subtle defects (e.g., minor contamination), our method provides cautious explanations (``possible minor contamination'') while baselines may overconfidently assert severe defects.
+\end{itemize}
+
+\subsection{Perturbation Consistency Visualization}
+
+Figure~\ref{fig:perturbation-appendix} visualizes the perturbation-based consistency mechanism.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_perturbation_appendix.png}
+  \caption{Perturbation consistency analysis. Top row: original input with localization and explanation. Bottom row: after suppressing top-2 evidence tokens, both the anomaly map intensity and explanation content change coherently. The explanation shifts from ``scratch detected'' to ``possible minor surface irregularity'' or ``no clear defect visible''.}
+  \label{fig:perturbation-appendix}
+\end{figure*}
+
+\textbf{Perturbation Effect:}
+\begin{itemize}
+    \item \textbf{Localization Change:} Anomaly map intensity decreases by 60-80\% in the perturbed region
+    \item \textbf{Explanation Change:} Defect presence probability drops from 0.92 to 0.35 on average
+    \item \textbf{Consistency:} $\Delta_{\text{loc}}$ and $\Delta_{\text{txt}}$ show strong correlation ($r=0.87$)
+\end{itemize}
+
+\subsection{Evidence Token Attention Patterns}
+
+Figure~\ref{fig:attention-appendix} visualizes the attention patterns of evidence tokens.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_attention_appendix.png}
+  \caption{Evidence token attention visualization. Each row shows one evidence token's attention map over the input image. Tokens specialize in different regions: some focus on defect-relevant areas (high attention on scratches), while others capture background context.}
+  \label{fig:attention-appendix}
+\end{figure*}
+
+\textbf{Token Specialization:}
+\begin{itemize}
+    \item Tokens 1-3: Focus on primary defect regions (high response on anomalies)
+    \item Tokens 4-5: Capture secondary defect indicators (edges, texture changes)
+    \item Tokens 6-8: Encode background context and object structure
+\end{itemize}
+
+This specialization emerges naturally through training, without explicit supervision.
+
+\section{Comparison with Additional Baselines}
+\label{app:baselines}
+
+\subsection{Contextual Operating Points (Complete Results)}
+
+Table~\ref{tab:contextual-full} provides complete results for pure-vision and zero-shot reference methods.
+
+\begin{table}[t]
+  \caption{Complete contextual operating points from pure-vision and zero-shot references. These methods occupy different supervision regimes and are reported for reference only.}
+  \label{tab:contextual-full}
+  \centering
+  \small
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{lccccc}
+    \toprule
+    Method & Img. AUROC & Pix. AUROC & AUPRO & PCS & GS \\
+    \midrule
+    PatchCore~\cite{roth2022patchcore} & 99.1 & 98.1 & 93.9 & -- & -- \\
+    DRAEM~\cite{zavrtanik2021draem} & 98.0 & 97.3 & 93.5 & -- & -- \\
+    Reverse Distillation~\cite{deng2022reverse} & 97.8 & 96.9 & 92.8 & -- & -- \\
+    EfficientAD~\cite{batzner2024efficientad} & 98.5 & 97.6 & 93.2 & -- & -- \\
+    WinCLIP~\cite{jeong2023winclip} & 91.8 & 85.1 & 78.1 & 0.54 & 0.47 \\
+    AnomalyCLIP~\cite{zhou2024anomalyclip} & 91.6 & 90.7 & 81.4 & 0.59 & 0.53 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\subsection{Multi-Dataset Matched Comparison (Complete)}
+
+Table~\ref{tab:dataset-matched-full} provides the complete per-dataset breakdown across all explanation-capable baselines.
+
+\begin{table*}[t]
+  \caption{Complete matched per-dataset comparison across explanation-capable baselines.}
+  \label{tab:dataset-matched-full}
+  \centering
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lcccccccccccc}
+    \toprule
+    & \multicolumn{4}{c}{MVTec AD} & \multicolumn{4}{c}{VisA} & \multicolumn{4}{c}{MVTec LOCO} \\
+    \cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
+    Method & PCS & GS & Pix. AUROC & AUPRO & PCS & GS & Pix. AUROC & AUPRO & PCS & GS & Pix. AUROC & AUPRO \\
+    \midrule
+    MTL-Naive & 0.60 & 0.62 & 95.8 & 90.1 & 0.56 & 0.58 & 94.6 & 87.3 & 0.52 & 0.54 & 92.4 & 83.5 \\
+    AnomalyGPT~\cite{gu2024anomalygpt} & 0.63 & 0.58 & 85.6 & -- & 0.60 & 0.55 & 83.9 & -- & 0.56 & 0.51 & 80.7 & -- \\
+    EIAD~\cite{cai2024eiad} & 0.68 & 0.64 & 95.4 & 89.7 & 0.64 & 0.61 & 94.1 & 86.8 & 0.60 & 0.56 & 91.9 & 82.6 \\
+    \midrule
+    Ours & \textbf{0.93} & \textbf{0.78} & \textbf{97.5} & \textbf{93.2} & \textbf{0.89} & \textbf{0.74} & \textbf{96.4} & \textbf{90.5} & \textbf{0.82} & \textbf{0.68} & \textbf{93.7} & \textbf{85.1} \\
+    \bottomrule
+  \end{tabular}}
+\end{table*}
+
+\section{Failure Cases and Limitations}
+\label{app:limitations}
+
+\subsection{Failure Cases}
+
+Despite strong overall performance, our method exhibits certain failure modes:
+
+\textbf{1. Very Subtle Defects:} For extremely minor defects (e.g., faint scratches on reflective surfaces), the bottleneck may not capture sufficient evidence, leading to:
+\begin{itemize}
+    \item Localization: Low anomaly scores (0.3-0.4)
+    \item Explanation: Ambiguous descriptions (``possible surface irregularity'')
+    \item PCS: Still high (0.85) due to consistent uncertainty
+\end{itemize}
+
+\textbf{2. Multiple Defects:} When an image contains multiple distinct defects:
+\begin{itemize}
+    \item The bottleneck may focus on the most prominent defect
+    \item Explanation mentions only the primary defect type
+    \item Future work: Multi-evidence bottleneck with defect counting
+\end{itemize}
+
+\textbf{3. Logical Anomalies (LOCO):} For assembly errors (e.g., missing components):
+\begin{itemize}
+    \item PCS drops to 0.82 (vs. 0.93 on MVTec AD)
+    \item Explanation sometimes describes physical defects instead of logical errors
+    \item Challenge: Requires reasoning about absent objects
+\end{itemize}
+
+\subsection{Limitations}
+
+\textbf{Computational Cost:} While training is efficient ($\sim$2 hours per dataset), inference involves:
+\begin{itemize}
+    \item CLIP ViT-B/16 forward pass: $\sim$25 ms
+    \item Bottleneck + decoding: $\sim$15 ms
+    \item Perturbation (for PCS evaluation): $2\times$ inference time
+\end{itemize}
+
+\textbf{Textual Supervision:} Our method relies on template-based explanations. While effective for controlled settings, this limits:
+\begin{itemize}
+    \item Explanation richness and diversity
+    \item Generalization to unseen defect types
+    \item Natural language fluency
+\end{itemize}
+
+\textbf{Grounding Metric:} GS relies on coarse semantic attributes and centroid regions. Fine-grained grounding (e.g., word-to-pixel alignment) would require dense annotations not available in current datasets.
+
+\section{Reproducibility Information}
+\label{app:reproducibility}
+
+\subsection{Code and Data Availability}
+
+\textbf{Code:} The complete implementation will be released at: \url{https://github.com/[anonymous]/multimodal-consistency-iad}
+
+\textbf{Datasets:} All datasets used are publicly available:
+\begin{itemize}
+    \item MVTec AD: \url{https://www.mvtec.com/company/research/datasets/mvtec-ad}
+    \item VisA: \url{https://amazon.science/publications/visa-a-benchmark-for-image-anomaly-detection}
+    \item MVTec LOCO: \url{https://www.mvtec.com/company/research/datasets/mvtec-loco}
+\end{itemize}
+
+\subsection{Environment Setup}
+
+\begin{verbatim}
+Python 3.9
+PyTorch 2.3.0
+CUDA 12.1
+open-clip-torch >= 2.24.0
+scikit-learn >= 1.3.0
+opencv-python-headless >= 4.8.0
+\end{verbatim}
+
+\subsection{Reproducing Main Results}
+
+To reproduce Table 1 (main results):
+\begin{verbatim}
+cd code
+bash run_full_experiments.sh
+\end{verbatim}
+
+To reproduce Table 4 (ablation study):
+\begin{verbatim}
+cd code
+bash test_ablation_variants.sh  # Quick validation (10 epochs)
+bash run_full_experiments.sh     # Full ablation (120 epochs)
+\end{verbatim}
+
+\subsection{Random Seeds}
+
+All reported results are averaged over 3 random seeds: \{42, 123, 456\}. Standard deviations are provided in Tables~\ref{tab:ablation-full} and~\ref{tab:variance}.
+
+\section{Ethical Considerations}
+\label{app:ethics}
+
+This work focuses on industrial defect detection and explanation, which has positive societal impact:
+\begin{itemize}
+    \item \textbf{Safety:} Improves quality control in manufacturing, reducing defective products
+    \item \textbf{Transparency:} Grounded explanations enable human operators to audit and trust AI decisions
+    \item \textbf{Efficiency:} Automated inspection reduces human workload and subjective judgments
+\end{itemize}
+
+No personal data is used. All datasets contain industrial product images with no privacy concerns.
+
+\section{Additional Related Work}
+\label{app:related}
+
+\subsection{Concept Bottleneck Models}
+
+Concept Bottleneck Models (CBMs)~\cite{koh2020concept} predict human-interpretable concepts before making final predictions. Our shared evidence bottleneck is inspired by this idea but differs in:
+\begin{itemize}
+    \item CBMs use predefined concepts; our bottleneck learns defect-relevant representations
+    \item CBMs focus on single-task prediction; we handle multimodal outputs (mask + text)
+    \item We introduce perturbation-based consistency, absent in CBMs
+\end{itemize}
+
+\subsection{Counterfactual Explanations}
+
+Counterfactual explanation methods~\cite{wachter2017counterfactual} generate minimal input changes that alter model predictions. Our perturbation-based consistency learning shares the intuition of testing model sensitivity but:
+\begin{itemize}
+    \item We perturb internal representations, not inputs
+    \item We enforce cross-modal alignment, not just prediction flips
+    \item Our perturbations are evidence-aware (top-response tokens), not random
+\end{itemize}
+
+\subsection{Multimodal Industrial Anomaly Detection}
+
+Recent works explore multimodal IAD:
+\begin{itemize}
+    \item \textbf{AnomalyGPT}~\cite{gu2024anomalygpt}: First LVLM for IAD, but lacks evidence grounding
+    \item \textbf{EIAD}~\cite{cai2024eiad}: Decoupled dialogue and feature modules, no consistency constraint
+    \item \textbf{MMAD}~\cite{wu2025mmad}: Benchmark for industrial multimodal reasoning, not a method
+    \item \textbf{MoXpert}~\cite{yang2026moxpert}: Mixture-of-experts with retrieval, focuses on QA tasks
+\end{itemize}
+
+Our work is the first to explicitly enforce evidence sharing and cross-modal consistency in IAD.

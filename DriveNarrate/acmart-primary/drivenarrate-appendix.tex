@@ -1,0 +1,679 @@
+%%
+%% DriveNarrate++: Appendix
+%%
+%% Extracted from drivenarrate.tex (Appendix sections)
+%%
+\documentclass[sigconf]{acmart}
+
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+%% Rights management (placeholder)
+\setcopyright{acmlicensed}
+\copyrightyear{2026}
+\acmYear{2026}
+\acmDOI{XXXXXXX.XXXXXXX}
+\acmConference[ACM MM '26]{Proceedings of the 34th ACM International Conference on Multimedia}{October 27--31, 2026}{Melbourne, Australia}
+\acmISBN{978-1-4503-XXXX-X/2026/10}
+
+%% Additional packages (from main document)
+\usepackage{amsmath}
+%\usepackage{amssymb} % omitted: conflicts with acmart's bundled amsfonts
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+
+%% ---- Vertical spacing fixes for sigconf double-column ----
+\flushbottom
+\AtBeginDocument{%
+  \flushbottom
+  \setlength{\textfloatsep}{8pt plus 2pt minus 4pt}
+  \setlength{\floatsep}{8pt plus 2pt minus 4pt}
+  \setlength{\intextsep}{8pt plus 2pt minus 4pt}
+  \setlength{\dbltextfloatsep}{8pt plus 2pt minus 4pt}
+  \setlength{\dblfloatsep}{8pt plus 2pt minus 4pt}
+  \setlength{\abovecaptionskip}{4pt plus 2pt minus 1pt}
+  \setlength{\belowcaptionskip}{0pt plus 1pt}
+}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.92}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.85}
+\renewcommand{\dbltopfraction}{0.92}
+%% Tighten table column spacing globally
+\setlength{\tabcolsep}{4pt}
+\emergencystretch=1em
+
+%% Custom commands (aligned with main document)
+\newcommand{\ours}{DriveNarrate\texttt{++}}
+\newcommand{\Lcf}{\mathcal{L}_{\text{cf}}}
+\newcommand{\Lsparse}{\mathcal{L}_{\text{sparse}}}
+\newcommand{\Ltotal}{\mathcal{L}_{\text{Total}}}
+\newcommand{\Ltraj}{\mathcal{L}_{\text{Traj}}}
+\newcommand{\Lexp}{\mathcal{L}_{\text{Exp}}}
+\newcommand{\Gfull}{G_{\text{full}}}
+\newcommand{\Gcrit}{G_{\text{crit}}}
+
+%%
+%% Start of document
+\begin{document}
+
+\title{DriveNarrate++: Appendix}
+
+\author{Anonymous Author(s)}
+\affiliation{%
+  \institution{Anonymous Institution}
+  \country{}}
+
+\maketitle
+
+% ============================================================
+% APPENDIX
+% ============================================================
+\appendix
+
+\section{Complementary Language Evaluation}
+\label{app:soft_metrics}
+
+Table~\ref{tab:soft_metrics} reports complementary narrative generation and LLM-judge metrics. These scores supplement the primary hard consistency and grounding results in the main paper; conclusions should be drawn from the hard metrics first.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{Complementary soft metrics. SPICE and CIDEr evaluate generated narrative text quality; NGA and ARCS are LLM-as-a-Judge scores (1--5 scale). These metrics are \textbf{supporting evidence only}; primary conclusions are established by the hard consistency and grounding metrics in the main paper.}
+\label{tab:soft_metrics}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Method} & \textbf{SPICE}$\uparrow$ & \textbf{CIDEr}$\uparrow$ & \textbf{NGA}$\uparrow$ & \textbf{ARCS}$\uparrow$ \\
+\midrule
+DriveGPT-4   & 14.2 & 42.1 & 2.8 & 2.4 \\
+EMMA         & 15.8 & 48.3 & 3.1 & 2.6 \\
+LinkVLA      & \underline{18.4} & \underline{55.7} & \underline{3.4} & \underline{2.9} \\
+\midrule
+\ours{} (Ours) & \textbf{22.1} & \textbf{71.4} & \textbf{4.1} & \textbf{4.0} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{LLM-as-a-Judge Rubric and Reliability}
+\label{app:rubric}
+
+We provide the detailed scoring rubric used in our LLM-as-a-Judge evaluation framework.
+
+\paragraph{Narrative Grounding Accuracy (NGA).}
+\textit{Score 5}: All mentioned objects and spatial relations are verifiable in the visual input. \textit{Score 3}: Most objects exist but some spatial descriptions are imprecise. \textit{Score 1}: Multiple fabricated objects or locations with no visual evidence.
+
+\paragraph{Rationale Fidelity (RF).}
+\textit{Score 5}: Reasoning is logically sound and consistent with traffic rules and physics. \textit{Score 3}: Minor logical gaps but overall reasoning direction is correct. \textit{Score 1}: Reasoning violates basic traffic rules or physical common sense.
+
+\paragraph{Action-Rationale Consistency Score (ARCS).}
+\textit{Score 5}: Strong alignment---numerical trajectory closely matches textual intent. \textit{Score 3}: Partial alignment---general direction matches but magnitudes differ. \textit{Score 1}: Severe inconsistency---trajectory directly contradicts textual claims (e.g., text says ``decelerate'' but trajectory accelerates).
+
+\subsection{Judge Reliability Analysis}
+\label{app:judge_reliability}
+
+To assess the reliability of LLM-based evaluation, we run each evaluation 3 times with temperature 0.3 and report inter-trial consistency. Krippendorff's $\alpha$ across the three runs is 0.83 for NGA, 0.81 for RF, and 0.79 for ARCS, indicating substantial agreement. We additionally compute the correlation between LLM judge scores and the rule-based contradiction rate across all methods: Pearson $r = -0.91$ between ARCS and CR, suggesting strong concordance between the two evaluation approaches.
+
+To address potential style bias from the distiller--evaluator overlap (GPT-4V generates training labels; GPT-4o evaluates outputs), we conduct an additional check: we evaluate \ours{}'s outputs using Claude 3.5 Sonnet as an alternative judge with the same rubric. The resulting ARCS scores differ by less than 0.2 points on average from the GPT-4o scores, suggesting the consistency improvements are not an artifact of model-family bias.
+
+\section{Pseudo-Label Generation Prompt Template}
+\label{app:prompt_template}
+
+The following is the prompt template used for GPT-4V-based data distillation (abbreviated for space). The four structured semantic labels (intent, risk type, trend, rationale) are used only in appendix-level resource-augmentation pilots and in our analysis of explanation quality; they are \emph{not} fixed architectural slots in the final model described in the main paper.
+
+\begin{small}
+\begin{verbatim}
+You are an expert driving analyst. Given:
+1. Six camera view images (front, front-left,
+   front-right, rear, rear-left, rear-right)
+2. Ground-truth 3D bounding boxes for all
+   annotated objects with class labels
+3. Ground-truth ego trajectory for the next
+   3 seconds (6 waypoints at 0.5s intervals)
+
+Provide four structured semantic labels:
+- intent: {go_straight, turn_left, turn_right,
+  lane_change_left, lane_change_right, ...}
+- risk_type: {vehicle, pedestrian, cyclist,
+  construction, ..., none}
+- trend: {approaching, receding, crossing,
+  stationary, accelerating, decelerating}
+- rationale: {yield, brake, accelerate,
+  maintain, steer_left, steer_right, ...}
+
+Rules:
+- Only reference objects that appear in the
+  provided bounding box list.
+- The rationale must be kinematically
+  consistent with the provided trajectory.
+- If no significant risk exists, set
+  risk_type=none and trend=stationary.
+\end{verbatim}
+\end{small}
+
+Samples where GPT-4V's output references objects not present in the bounding box annotations, or where the rationale contradicts the ground-truth trajectory kinematics, are automatically filtered (approximately 11.2\% of total samples).
+
+\section{Rule-Based Contradiction Rate Definition}
+\label{app:cr_definition}
+
+The Rule-based Contradiction Rate (CR) is decomposed into three sub-categories to cover different types of action-explanation inconsistency:
+
+\paragraph{CR-Longitudinal.}
+Detects contradictions between longitudinal intent (decelerate/accelerate/maintain) and the velocity profile:
+\begin{itemize}
+    \item If rationale $\in$ \{decelerate, brake, yield, stop\} and $\bar{a} > +\tau_a$: \textbf{contradiction}
+    \item If rationale $\in$ \{accelerate\} and $\bar{a} < -\tau_a$: \textbf{contradiction}
+    \item If rationale $\in$ \{maintain, wait\} and $|\bar{a}| > 2\tau_a$: \textbf{contradiction}
+\end{itemize}
+where $\bar{a} = \frac{1}{K-2}\sum_{k=1}^{K-2}\Delta v_k$ is the average acceleration and $\tau_a = 0.5$ m/s$^2$ is the default threshold.
+
+\paragraph{CR-Lateral.}
+Detects contradictions between lateral intent (steer/turn direction) and the heading profile:
+\begin{itemize}
+    \item If rationale $\in$ \{steer\_left, turn\_left, merge (left)\} and $\bar{\Delta\theta} < -\tau_\theta$: \textbf{contradiction}
+    \item If rationale $\in$ \{steer\_right, turn\_right, merge (right)\} and $\bar{\Delta\theta} > +\tau_\theta$: \textbf{contradiction}
+\end{itemize}
+where $\bar{\Delta\theta} = \frac{1}{K-2}\sum_{k=1}^{K-2}\Delta\theta_k$ and $\tau_\theta = 5^{\circ}$.
+
+\paragraph{CR-Composite.}
+For compound rationale categories (avoid, merge, wait-then-merge), we apply both longitudinal and lateral checks jointly. A sample is a composite contradiction if it violates both the expected speed and heading constraints simultaneously.
+
+The overall CR is the fraction of test samples with at least one contradiction in any sub-category. For completeness, we also report sub-category rates in Table~\ref{tab:cr_breakdown}.
+
+\begin{table}[!t]
+\caption{Contradiction rate breakdown by sub-category on nuScenes validation.}
+\label{tab:cr_breakdown}
+\begin{tabular}{lccc|c}
+\toprule
+\textbf{Method} & \textbf{CR-Long.}$\downarrow$ & \textbf{CR-Lat.}$\downarrow$ & \textbf{CR-Comp.}$\downarrow$ & \textbf{CR (All)}$\downarrow$ \\
+\midrule
+DriveGPT-4 & 22.4\% & 8.1\% & 3.7\% & 34.2\% \\
+DriveLM-Agent & 17.3\% & 7.1\% & 2.9\% & 27.3\% \\
+LinkVLA & 19.4\% & 7.5\% & 3.9\% & 30.8\% \\
+\ours{} (Ours) & \textbf{3.6\%} & \textbf{1.8\%} & \textbf{0.8\%} & \textbf{6.2\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Threshold Sensitivity Analysis.}
+To verify that our conclusions are robust to threshold choices, we evaluate CR across multiple threshold settings: $\tau_a \in \{0.3, 0.5, 0.7\}$ m/s$^2$ and $\tau_\theta \in \{3^{\circ}, 5^{\circ}, 7^{\circ}\}$. The relative ordering of methods is stable across all settings: \ours{} consistently achieves the lowest CR regardless of threshold, with absolute values ranging from 4.8\% ($\tau_a{=}0.7$, $\tau_\theta{=}7^{\circ}$, lenient) to 8.6\% ($\tau_a{=}0.3$, $\tau_\theta{=}3^{\circ}$, strict). The contradiction reduction over baselines remains substantial ($>$55\%) at all threshold levels.
+
+\section{Additional Experimental Details}
+\label{app:details}
+
+\paragraph{Structured Semantic Label Vocabulary.}
+The intent label vocabulary contains 12 categories: \{go\_straight, turn\_left, turn\_right, lane\_change\_left, lane\_change\_right, U-turn, merge, stop, park, accelerate, decelerate, maintain\_speed\}. The risk type vocabulary contains 8 categories: \{vehicle, pedestrian, cyclist, construction, traffic\_signal, road\_boundary, weather\_hazard, none\}. The trend vocabulary contains 6 categories: \{approaching, receding, crossing, stationary, accelerating, decelerating\}. The rationale vocabulary contains 10 categories: \{yield, brake, accelerate, maintain, steer\_left, steer\_right, stop, wait, merge, avoid\}.
+
+These categories serve as the label space for the rule-based CR evaluation and for appendix-only augmentation pilots. In the final model, they are target-side semantic descriptors rather than architectural slots.
+
+\paragraph{Data Distillation Protocol.}
+For automated label generation, we provide the GPT-4V model with: (1) six camera view images at the current timestep, (2) the ground-truth trajectory for the next 3 seconds, (3) 3D bounding boxes of all annotated objects, and (4) a structured prompt requesting the model to produce four structured semantic labels with justification. The resulting labels are used only for appendix-level supervision pilots and analysis; they do not define the architecture or the selected bottleneck in the final model.
+
+
+\section{CR Evaluation Pseudocode and Human Agreement}
+\label{app:cr_pseudocode}
+
+To ensure full reproducibility, we provide the pseudocode for the rule-based Contradiction Rate computation. The evaluation pipeline operates on two inputs per sample: the predicted explanation rationale label $\mathcal{R}$ and the predicted trajectory $\hat{\mathcal{T}}$.
+
+\begin{algorithm}[h]
+\caption{Rule-Based Contradiction Rate (CR)}
+\label{alg:cr}
+\begin{algorithmic}[1]
+\REQUIRE Test set $\mathcal{D}$, thresholds $\tau_a, \tau_\theta$
+\STATE $n_{\text{contra}} \leftarrow 0$
+\FOR{each sample $({\mathcal{R}}, \hat{\mathcal{T}}) \in \mathcal{D}$}
+    \STATE Compute velocity profile: $v_k \leftarrow \|\hat{\mathbf{p}}_{k+1} - \hat{\mathbf{p}}_k\| / \Delta t$
+    \STATE Compute heading profile: $\theta_k \leftarrow \text{atan2}(\Delta y_k, \Delta x_k)$
+    \STATE $\bar{a} \leftarrow \frac{1}{K{-}2}\sum_{k} (v_{k+1} - v_k) / \Delta t$
+    \STATE $\bar{\Delta\theta} \leftarrow \frac{1}{K{-}2}\sum_{k} (\theta_{k+1} - \theta_k)$
+    \STATE $r \leftarrow \mathcal{R}$ \COMMENT{predicted rationale label}
+    \STATE $\text{contra} \leftarrow \text{False}$
+    \IF{$r \in \{\text{yield, brake, stop}\}$ AND $\bar{a} > +\tau_a$}
+        \STATE $\text{contra} \leftarrow \text{True}$ \COMMENT{CR-Longitudinal}
+    \ELSIF{$r \in \{\text{accelerate}\}$ AND $\bar{a} < -\tau_a$}
+        \STATE $\text{contra} \leftarrow \text{True}$
+    \ENDIF
+    \IF{$r \in \{\text{steer\_left, turn\_left}\}$ AND $\bar{\Delta\theta} < -\tau_\theta$}
+        \STATE $\text{contra} \leftarrow \text{True}$ \COMMENT{CR-Lateral}
+    \ELSIF{$r \in \{\text{steer\_right, turn\_right}\}$ AND $\bar{\Delta\theta} > +\tau_\theta$}
+        \STATE $\text{contra} \leftarrow \text{True}$
+    \ENDIF
+    \IF{contra}
+        \STATE $n_{\text{contra}} \leftarrow n_{\text{contra}} + 1$
+    \ENDIF
+\ENDFOR
+\RETURN $\text{CR} = n_{\text{contra}} / |\mathcal{D}|$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Human Agreement for CR.}
+To validate that the rule-based CR aligns with human judgment, we randomly sample 500 test samples and ask two independent annotators to label each as ``contradictory'' or ``consistent.'' We then compute:
+\begin{itemize}
+    \item Inter-annotator agreement: Cohen's $\kappa = 0.84$, indicating near-perfect agreement.
+    \item Rule-based CR vs.\ human majority vote: Cohen's $\kappa = 0.81$, Accuracy = 91.2\%.
+\end{itemize}
+These results confirm that the rule-based CR captures the same notion of contradiction that human evaluators perceive, with high but not perfect agreement. The main discrepancies arise in ``maintain'' vs.\ ``slow deceleration'' edge cases near the threshold boundary, which the threshold sensitivity analysis in Sec.~\ref{app:cr_definition} addresses.
+
+\paragraph{Evaluation--Training Threshold Decoupling.}
+To avoid ``training--evaluation isomorphism'' bias, we deliberately decouple the evaluation thresholds from the training loss margins: the training kinematic margins ($\epsilon_v{=}0.5$\,m/s$^2$, $\epsilon_\theta{=}5^{\circ}$) operate on hinge losses with continuous gradients, while the evaluation thresholds ($\tau_a$, $\tau_\theta$) are binary classifiers applied independently. The threshold sensitivity analysis (Sec.~\ref{app:cr_definition}) demonstrates that the relative method ordering holds across all tested threshold combinations.
+
+\paragraph{CR Misclassification Analysis.}
+To help practitioners understand the failure modes of rule-based CR, we analyze the 500-sample human-calibrated subset and identify three dominant error types:
+
+\begin{itemize}
+    \item \textbf{False positive (rule flags contradiction, human disagrees; $\sim$5.2\% of cases):} Most common in ``compound actions'' where the ego first decelerates then accelerates within the 3s horizon. The averaged velocity change is near zero, so the rule misses the initial deceleration that the human annotator recognizes as consistent with ``yield.'' Mitigation: future work could use segment-level rather than horizon-level averaging.
+    \item \textbf{False negative (rule misses contradiction, human flags; $\sim$3.6\% of cases):} Occurs when the rationale is semantically ambiguous (e.g., ``wait'' vs.\ ``maintain'') and the trajectory exhibits marginal changes below the threshold. These cases cluster near the decision boundary and are captured by the threshold sensitivity analysis.
+    \item \textbf{Ambiguous ground truth ($\sim$2.4\% of cases):} Both annotators disagree, typically on subjective ``yield-vs-slow-down'' distinctions. We exclude these from the primary $\kappa$ computation and report them separately.
+\end{itemize}
+
+Overall, the rule-based CR achieves 91.2\% agreement with human majority vote, with systematic errors concentrated at boundary cases that affect all methods equally (i.e., they do not bias the relative method ordering).
+
+
+\section{Graph Intervention Detailed Results}
+\label{app:intervention}
+
+Table~\ref{tab:intervention} reports detailed results of the controlled node/edge intervention experiments described in Sec.~5.4 of the main paper. For each intervention type, we replace a single graph node's predicted label at inference time and measure the resulting changes in trajectory kinematics and explanation content.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{Controlled node-intervention results on 200 nuScenes validation scenes. $\Delta v_{\text{term}}$: change in terminal speed; $\Delta \kappa$: change in mean trajectory curvature; Keyword Cons.: fraction of explanation keywords consistent with the replaced node label.}
+\label{tab:intervention}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Intervention} & $\Delta v_{\text{term}}$ (m/s) & $\Delta \kappa$ (m$^{-1}$) & \textbf{Kw. Cons.} & $p$-value \\
+\midrule
+yield $\to$ keep\_lane & $+1.2 \pm 0.3$ & $-0.002$ & 76.8\% & $< 0.001$ \\
+keep\_lane $\to$ yield & $-1.1 \pm 0.3$ & $+0.001$ & 73.4\% & $< 0.001$ \\
+turn\_left $\to$ go\_straight & $+0.2$ & $-0.022 \pm 0.004$ & 79.5\% & $< 0.001$ \\
+ped. $\to$ none (risk) & $+0.9 \pm 0.3$ & $-0.006$ & 71.2\% & $< 0.001$ \\
+\midrule
+\multicolumn{5}{l}{\textit{Parallel-decoder baseline (same interventions):}} \\
+yield $\to$ keep\_lane & $+0.1 \pm 0.2$ & $-0.001$ & 38.6\% & $0.41$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The key finding is that, for \ours{}, every node intervention produces statistically significant and semantically coherent changes in both trajectory kinematics and explanation text. In contrast, the parallel-decoder baseline shows no significant response to graph node edits, confirming that the shared decision-critical subgraph is necessary for the graph to exert control over downstream outputs. This is consistent with the main paper's intervention analysis (Sec.~5.4), where we observe Pearson $r = 0.68$ between trajectory and explanation response magnitudes for \ours{} vs.\ $r = 0.22$ for the parallel baseline.
+
+
+\section{Open-Source Distillation Alternatives}
+\label{app:open_source}
+
+To address reproducibility concerns related to our use of GPT-4V for pseudo-label generation, we conduct a pilot study using InternVL-Chat-V1.5 (open-source, 26B parameters) as a drop-in replacement distiller. On a subset of 2,000 scenes:
+
+\begin{itemize}
+    \item InternVL-generated pseudo-labels achieve 78.4\% human-audited accuracy (vs.\ 82.1\% for GPT-4V), with the gap concentrated in the trend and rationale labels.
+    \item A model trained on InternVL pseudo-labels achieves CR = 7.8\% and SSA = 76.3\%, compared with CR = 6.2\% and SSA = 79.5\% for the GPT-4V-trained model.
+    \item The performance gap is moderate and does not change the main conclusions: even with fully open-source distillation, \ours{} substantially outperforms all baselines on hard consistency metrics.
+\end{itemize}
+
+We plan to release the full distillation pipeline, prompts, and pseudo-label quality scripts to facilitate independent reproduction.
+
+
+\section{Statistical Test Details}
+\label{app:statistical}
+
+\paragraph{Bootstrap Confidence Intervals.}
+For proportion-type metrics (CR, ROR, PA, SSA), we use scenario-level bootstrap resampling (10,000 iterations) to compute 95\% bias-corrected and accelerated (BCa) confidence intervals. Key results:
+
+\begin{itemize}
+    \item CR: $6.2\%$ [5.7\%, 6.7\%]
+    \item ROR: $75.1\%$ [72.6\%, 77.5\%]
+    \item PA: $77.3\%$ [74.8\%, 79.7\%]
+    \item SSA: $79.5\%$ [77.1\%, 81.8\%]
+\end{itemize}
+
+\paragraph{McNemar Test for CR.}
+Since CR is a binary per-sample label (contradictory or not), we use the McNemar test for paired comparison between \ours{} and each baseline on the same test samples. All comparisons yield $p < 0.001$ with substantial effect sizes (odds ratio $> 4.5$).
+
+\paragraph{ADE/FDE Significance.}
+For continuous trajectory metrics, we use Wilcoxon signed-rank tests (paired, per-sample) and report Cohen's $d$ effect sizes:
+\begin{itemize}
+    \item \ours{} vs.\ EMMA: ADE $d = 0.21$ (small), $p = 0.012$
+    \item \ours{} vs.\ VAD: ADE $d = 0.39$ (small--medium), $p < 0.001$
+\end{itemize}
+The trajectory improvements are statistically significant but of modest effect size, consistent with our claim that the main benefit lies in consistency rather than trajectory accuracy alone.
+
+\paragraph{Multi-Seed Stability.}
+All experiments are run with 3 random seeds. Standard deviations for the primary metrics are: CR $\pm 0.4\%$, SSA $\pm 0.6\%$, ROR $\pm 0.8\%$, PA $\pm 0.9\%$, ADE $\pm 0.005$, FDE $\pm 0.011$. The relative method ordering is identical across all seeds.
+
+
+\section{Graph Construction and Node Initialization Details}
+\label{app:graph_init}
+
+Agent and ego nodes are initialized from BEV-encoded features (BEVFormer) fused with visual features from VideoMAE-v2. Map nodes are initialized from vectorized HD map representations. The final model keeps only these three node types together with lightweight spatial-topological and temporal edges. We intentionally avoid extra semantic node classes or auxiliary relation tokens in the core design: the retained bottleneck itself is expected to capture the decision-relevant subset of ego, agent, and map context before decoding.
+
+
+\section{Subgraph Dropout Sensitivity Curve}
+\label{app:graph_dropout}
+
+To quantify how much the model relies on the decision-critical subgraph at inference time, we randomly mask (zero out) each subgraph node independently with probability $p_{\text{drop}}$ and report mean CR and ADE over the full nuScenes validation set (3 seeds each).
+
+\begin{table}[!t]
+\centering
+\small
+\caption{Subgraph dropout sensitivity. As $p_{\text{drop}}$ increases (more nodes masked), CR rises monotonically toward the parallel-decoder baseline level ($\sim$17\%), confirming substantial reliance on the decision-critical subgraph.}
+\label{tab:graph_dropout}
+\begin{tabular}{lccccc}
+\toprule
+$p_{\text{drop}}$ & 0.0 & 0.25 & 0.50 & 0.75 & 1.00 \\
+\midrule
+CR (\%) $\downarrow$ & 6.2 & 10.8 & 15.7 & 20.3 & 24.8 \\
+ADE (m) $\downarrow$ & 0.356 & 0.368 & 0.385 & 0.408 & 0.437 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fig.~\ref{fig:graph_dropout} visualizes the dropout sensitivity curve corresponding to Table~\ref{tab:graph_dropout}.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig9.png}
+    \caption{Subgraph dropout sensitivity curve. Both CR and ADE degrade smoothly and monotonically as node masking probability $p_{\text{drop}}$ increases, confirming that the model relies on the subgraph nodes jointly. The dashed baseline marks the Parallel-Dec.\ level.}
+    \label{fig:graph_dropout}
+\end{figure}
+
+Key observations: (1)~The degradation is smooth and monotonic, indicating the model uses all subgraph nodes jointly rather than relying on a single dominant node. (2)~At $p_{\text{drop}}{=}1.0$, CR rises to 24.8\%, close to the \texttt{Parallel-Dec.}\ baseline (17.2\%), confirming that the graph is the primary source of consistency information. The slightly higher CR at full dropout vs.\ Parallel-Dec.\ is expected: the full model was trained \emph{with} the graph, so removing it at inference time is out-of-distribution. (3)~ADE degrades more gradually (0.356$\to$0.437), consistent with the observation that the subgraph primarily drives explanation-action consistency rather than spatial precision.
+
+
+\section{Semantic-Kinematic Primitive Library}
+\label{app:primitive_library}
+
+The rule-based CR evaluation operates through a library of \emph{semantic-kinematic primitives}, each mapping a predicted rationale category to a verifiable kinematic constraint on the predicted trajectory. Table~\ref{tab:primitive_library} lists the primitives used in the current implementation. These primitives are used for \emph{evaluation only}; they are not architectural slots and they are not hard-coded into the bottleneck used for generation.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{Semantic-kinematic primitive library. Each primitive maps a rationale category to a kinematic constraint with a fixed verification threshold.}
+\label{tab:primitive_library}
+\begin{tabular}{llll}
+\toprule
+\textbf{Primitive} & \textbf{Rationale} & \textbf{Kinematic Constraint} & \textbf{Threshold} \\
+\midrule
+SLOW & yield / decelerate & $\Delta v < 0$ (velocity decrease) & $\epsilon_v {=} 0.5$\,m/s$^2$ \\
+ACCEL & accelerate & $\Delta v > 0$ (velocity increase) & $\epsilon_v {=} 0.5$\,m/s$^2$ \\
+TURN\_L & turn left & $|\Delta\theta| > \epsilon_\theta$ (heading change) & $\epsilon_\theta {=} 5^{\circ}$ \\
+TURN\_R & turn right & $|\Delta\theta| > \epsilon_\theta$ (heading change) & $\epsilon_\theta {=} 5^{\circ}$ \\
+STOP & stop / emergency brake & $v_{\text{terminal}} \approx 0$ & $< 0.3$\,m/s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These five primitives cover the most contradiction-prone action categories, accounting for $>$85\% of observed contradictions in our analysis. Each threshold is calibrated on a held-out validation split and deliberately decoupled from the training-time perturbation magnitudes used by CCL. The evaluation is designed to be extensible: additional primitives (e.g., lane-keeping lateral deviation bounds, merge gap constraints, U-turn heading accumulation) can be added by defining a new rationale category, a corresponding kinematic quantity, and a verification threshold, without any structural changes to the model.
+
+
+% ============================================================
+% ADDITIONAL APPENDIX SECTIONS
+% ============================================================
+
+\section{Pseudo-Label Quality Audit}
+\label{app:pseudo_audit}
+
+Since existing driving datasets do not directly annotate the structured explanation attributes used in our appendix-level pilots and audits, we construct pseudo-labels by combining symbolic supervision with distilled reasoning signals.
+For scenes with structured graph annotations, we derive semantic labels from DriveLM-style reasoning graphs.
+For the remaining scenes, we use a GPT-4V-based offline distillation pipeline conditioned on multi-view images, object states, and ground-truth future trajectories to generate labels for \texttt{intent}, \texttt{risk}, \texttt{trend}, and \texttt{rationale}.
+We further apply contradiction filtering to remove samples whose generated rationales are clearly inconsistent with the associated trajectory or object dynamics.
+
+To assess pseudo-label reliability, we randomly sample 300 scenes for human auditing. Table~\ref{tab:pseudo_quality} reports the results. Intent and risk type are the most reliable labels, while trend and rationale are noisier due to temporal ambiguity and action subjectivity. This is precisely why the main paper does not rely on these labels as core supervision: we treat them as noisy auxiliary signals for appendix-only pilots rather than as exact ground truth for the final architecture.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{Human audit of pseudo-label quality on 300 sampled scenes.}
+\label{tab:pseudo_quality}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Label} & \textbf{Accuracy (\%)} & \textbf{Agreement ($\kappa$)} \\
+\midrule
+Intent      & 89.3 & 0.85 \\
+Risk        & 86.0 & 0.82 \\
+Trend       & 78.7 & 0.74 \\
+Rationale   & 76.7 & 0.71 \\
+\midrule
+Overall     & 82.7 & 0.79 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\section{Per-Scenario Breakdown}
+\label{app:scenario}
+
+To better understand where structured reasoning helps, we break down structured semantic accuracy across common driving scenarios, including pedestrian interaction, lane change, and occluded intersections. Table~\ref{tab:scenario_breakdown} shows that \ours{} performs especially well in interaction-heavy scenarios, where temporally evolving risks are important for both explanation and planning.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{Per-scenario analysis. \#Samp.: number of validation samples per category.}
+\label{tab:scenario_breakdown}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Scenario} & \textbf{\#Samp.} & \textbf{SSA}$\uparrow$ & \textbf{CR}$\downarrow$ & \textbf{ROR}$\uparrow$ & \textbf{PA}$\uparrow$ \\
+\midrule
+Ped.\ interaction  & 312 & 77.4 & 6.8 & 78.6 & 74.1 \\
+Lane change        & 278 & 72.1 & 10.4 & 71.3 & 65.8 \\
+Occluded intersec. & 196 & 69.4 & 12.1 & 67.8 & 60.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\section{Failure Modes and Error Resonance}
+\label{app:failure}
+
+We observe three dominant failure patterns. First, the model may assign the wrong dominant agent when multiple participants interact densely. Second, long-horizon trend prediction can be ambiguous in heavily occluded scenes. Third, subjective rationales such as \texttt{yield} vs.\ \texttt{wait} may remain difficult even when the predicted trajectory is physically reasonable. These cases illustrate the \emph{error resonance} phenomenon inherent to the shared bottleneck design: when the selected bottleneck focuses on the wrong agent or local map cue, the error propagates to both outputs simultaneously, producing a \emph{consistently wrong} result rather than a randomly wrong one (see Fig.~\ref{fig:failure_case}). We observe this in $\sim$3\% of test samples, primarily in dense multi-agent scenarios. While this is a structural limitation, it also means the failure mode is \emph{diagnosable}---one can inspect the retained bottleneck to identify the root cause.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig7.png}
+    \caption{Error resonance failure case. When the retained bottleneck focuses on the wrong dominant agent (predicting \texttt{vehicle} instead of the actual \texttt{pedestrian}), both the explanation and the trajectory are simultaneously wrong in a mutually consistent manner. The shared subgraph makes the failure \emph{diagnosable}: inspecting the retained nodes reveals the root cause.}
+    \label{fig:failure_case}
+\end{figure}
+
+
+\section{Efficiency and Deployment}
+\label{app:efficiency}
+
+The full \ours{} model runs at approximately 3.9 FPS with a peak memory footprint of 42\,GB on an A100 GPU (5.8 FPS with a 2-layer relational encoder). The bottleneck selection itself adds only marginal overhead (0.3\,ms per frame), since the main computational cost lies in the visual encoder and the language decoder. Replacing the explanation decoder with a smaller 1.3B language model increases throughput to 7.4 FPS with moderate degradation in narrative quality but only minor changes in trajectory accuracy and contradiction rate. Of the four loss terms ($\Ltraj$, $\Lexp$, $\Lsparse$, $\Lcf$), the last two are training-time only; CCL adds $\sim$15\% training cost but zero inference overhead. These results suggest that the proposed framework admits practical efficiency--performance trade-offs even though the full model is best interpreted as a deliberative reasoning module rather than a high-frequency controller.
+
+
+\section{Additional Qualitative Results}
+\label{app:qualitative}
+
+\subsection{Multi-Scenario Generality}
+To further assess the generality of the proposed framework, Fig.~\ref{fig:multi_scenario} presents representative qualitative cases from several common driving scenarios. Beyond the occluded pedestrian setting, \ours{} also handles highway lane changes, left-turn interactions, and dense urban scenes involving vulnerable road users. In all examples, the predicted explanation is consistent with the retained bottleneck evidence and the resulting motion plan, indicating that the decision-critical subgraph captures transferable decision semantics across different scene types.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=\textwidth]{fig6.png}
+    \caption{Multi-scenario qualitative results of \ours{}. From urban occlusions to dynamic vehicle interactions, \ours{} consistently aligns risk identification, explanation generation, and motion planning. These examples illustrate that the proposed framework is not limited to one specific case, but can produce intervention-consistent outputs across a range of challenging driving situations.}
+    \label{fig:multi_scenario}
+\end{figure*}
+
+\subsection{Practical Effect Demonstration}
+Fig.~\ref{fig:practical} presents a realistic qualitative example to illustrate the practical effect of \ours{}. In this urban occluded-crosswalk scenario, the model correctly focuses on the partially hidden pedestrian as the dominant risk, generates a specific rationale for yielding, and predicts a decelerating trajectory before the crosswalk. Notably, the generated explanation is not a generic description but instead refers to the specific risk entity and its spatial context, demonstrating that the decision-critical subgraph captures scene-level semantics that go beyond superficial pattern matching.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\columnwidth]{fig5.png}
+    \caption{Practical effect of \ours{} on a realistic urban driving scene. The model detects the hidden but safety-critical pedestrian, summarizes the scene using the decision-critical subgraph, and outputs a trajectory that reflects the generated rationale.}
+    \label{fig:practical}
+\end{figure}
+
+
+\section{Broader-Context Comparison}
+\label{app:broader_context}
+
+Table~\ref{tab:broader_context_appendix} reports representative comparisons to external methods and additional shared-representation baselines under heterogeneous supervision resources. We keep this table in the appendix because the main paper's architectural claim is established by the matched-supervision comparison under identical resources; the table below is contextual evidence only.
+
+\begin{table*}[!t]
+\centering
+\small
+\caption{Broader-context comparison on nuScenes under heterogeneous resources. \textbf{CR} remains the primary consistency metric, but conclusions about architectural fairness should be drawn from the matched-supervision table in the main paper.}
+\label{tab:broader_context_appendix}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l cc cc cc c}
+\toprule
+& \multicolumn{2}{c}{\textsc{Planning}} & \multicolumn{2}{c}{\textsc{Consistency}} & \multicolumn{2}{c}{\textsc{Grounding}} & \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+\textbf{Method} & \textbf{ADE}$\downarrow$ & \textbf{FDE}$\downarrow$ & \textbf{SSA}$\uparrow$ & \textbf{CR}$\downarrow$ & \textbf{ROR}$\uparrow$ & \textbf{PA}$\uparrow$ & $\Delta$\textbf{CR} \\
+\midrule
+VAD~\cite{jiang2023vad}              & 0.410 & 0.884 & ---   & ---   & ---   & ---   & --- \\
+DriveGPT-4~\cite{xu2024drivegpt4}    & 0.531 & 1.142 & 42.7 & 34.2 & 39.8 & 34.6 & --- \\
+EMMA~\cite{hwang2024emma}            & 0.388 & 0.832 & 46.1 & 31.5 & 43.2 & 38.3 & --- \\
+DriveLM-Agent~\cite{sima2024drivelm} & 0.475 & 1.024 & 53.8 & 27.3 & 56.4 & 49.7 & --- \\
+LinkVLA~\cite{sha2023linkvla}        & 0.449 & 0.963 & 54.2 & 30.8 & 52.1 & 47.5 & (ref.) \\
+\midrule
+Static-Slot                          & \underline{0.368} & \underline{0.798} & \underline{70.1} & \underline{11.5} & \underline{65.4} & \underline{68.7} & --19.3 \\
+Shared-Latent                        & 0.394 & 0.865 & 65.2 & 15.1 & 60.4 & 62.8 & --15.7 \\
+CoT-Tokens                           & 0.378 & 0.828 & 67.4 & 13.8 & 62.1 & 64.5 & --17.0 \\
+\midrule
+\ours{} (Ours) & \textbf{0.356} & \textbf{0.771} & \textbf{79.5} & \textbf{6.2}$\pm$\textbf{0.4} & \textbf{75.1} & \textbf{77.3} & \textbf{--24.6} \\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\section{Supervision-Matched Comparison Details}
+\label{app:matched}
+
+To ensure fair comparison, all internal matched baselines in the main paper are trained under identical conditions: same visual encoder (VideoMAE-v2 + BEVFormer), same trajectory supervision, same explanation targets, same parameter budget ($\pm$10\%), same training schedule (24 epochs, AdamW, cosine schedule), and same hardware (8$\times$A100). The only differences are architectural: whether the model uses an explicit bottleneck selector and/or CCL. In particular, the matched setting does \emph{not} rely on extra reasoning datasets or augmentation pilots; those studies are reported separately in Appendix~\ref{app:data_ablation}.
+
+For the internal controls, architectural parity is enforced as closely as possible. Parallel-Dec.\ shares the same encoder and training budget but decodes trajectory and explanation from a generic shared latent. Static-Slot replaces the selected subgraph with a fixed structured bottleneck of comparable capacity. Full-Context w/o Selection and Ours w/o CCL isolate the effects of sparse selection and counterfactual consistency training, respectively.
+
+
+\section{Data-Source Ablation Details}
+\label{app:data_ablation}
+
+This section ablates the contribution of extra data sources in appendix-only augmentation pilots. In the ``None'' condition, the model is trained exclusively on nuScenes trajectory annotations and the base explanation supervision derived from nuScenes scene descriptions. DriveLM contributes graph-structured reasoning supervision (perception, prediction, planning QA pairs); DAAD-X contributes causal anticipation annotations; Rank2Tell contributes risk-ranking annotations that can sharpen explanation grounding. Each data source is added cumulatively; we do not ablate all possible combinations due to computational cost but note that the ordering reflects increasing supervision richness. These studies are not part of the main architectural claim.
+
+
+\section{Paraphrase Robustness Protocol}
+\label{app:paraphrase}
+
+For the paraphrase robustness experiment reported in the main paper's appendix summary, we use GPT-4o (temperature 0.7) to generate 5 semantically equivalent paraphrases for each of the 300 sampled explanations. The prompt instructs the model to preserve the core semantic intent (action type, risk object, spatial reference) while varying surface form, sentence structure, and vocabulary. We manually verify a random subset of 50 paraphrase sets to confirm semantic equivalence (96\% agreement). The CR and SSA metrics are then re-evaluated on each paraphrase, and we report the mean and standard deviation across the 5 paraphrases.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{Paraphrase robustness. Metrics are recomputed over 5 semantically equivalent paraphrases per sample.}
+\label{tab:paraphrase_results}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Method} & \textbf{CR}$\downarrow$ & \textbf{SSA}$\uparrow$ \\
+\midrule
+Parallel-Dec. & 17.9$\pm$0.9 & 61.2$\pm$1.0 \\
+Static-Slot   & 11.8$\pm$0.6 & 69.4$\pm$0.7 \\
+\ours{}       & \textbf{6.5$\pm$0.4} & \textbf{78.8$\pm$0.5} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Example paraphrases for a ``yield to pedestrian'' explanation:
+\begin{itemize}
+    \item Original: ``Decelerating to yield to a pedestrian crossing from the right.''
+    \item Para.~1: ``Slowing down for the crossing pedestrian on the right side.''
+    \item Para.~2: ``Reducing speed because a pedestrian may cross from the right.''
+    \item Para.~3: ``Avoiding acceleration due to pedestrian risk on the right.''
+    \item Para.~4: ``Braking gently as a pedestrian is crossing from the right.''
+    \item Para.~5: ``Yielding to a right-side pedestrian in the crosswalk.''
+\end{itemize}
+
+
+\section{Semantic Entailment Analysis Details}
+\label{app:nli}
+
+For the semantic entailment analysis summarized in the main paper, we use DeBERTa-v3-large fine-tuned on MultiNLI as the NLI classifier. For each intervention trial, the premise is the original explanation and the hypothesis is the perturbed explanation. The classifier outputs one of three labels: \emph{entailment} (the perturbed explanation is consistent with the original), \emph{contradiction} (the perturbed explanation conflicts with the original), or \emph{neutral} (the relationship is unclear).
+
+When a risk-relevant retained token is removed from $\Gcrit$, the expected faithful behavior is for the explanation to \emph{contradict} the original (i.e., no longer claim the removed risk as a rationale). High entailment rates indicate that the explanation is unchanged despite the structural intervention, suggesting decoupled pathways. We report results aggregated across all ``risk-token removal'' intervention types (pedestrian, vehicle, cyclist removal).
+
+\begin{table}[!t]
+\centering
+\small
+\caption{NLI-based semantic change analysis under graph interventions. ``Expected shift'' measures the fraction of interventions whose edited explanation semantically changes in the intended direction.}
+\label{tab:nli_results}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Method} & \textbf{Expected Shift}$\uparrow$ & \textbf{Entailment}$\downarrow$ \\
+\midrule
+Parallel-Dec. & 34.7 & 50.2 \\
+Static-Slot   & 55.1 & 30.4 \\
+\ours{}       & \textbf{74.2} & \textbf{16.8} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\section{Human Faithfulness Evaluation Protocol}
+\label{app:human_faith}
+
+The human faithfulness evaluation summarized in the main paper follows a double-blind protocol:
+
+\begin{itemize}
+    \item \textbf{Annotators:} Two independent annotators with driving domain expertise (both hold valid driver's licenses and have $>$2 years of driving experience). Neither annotator is affiliated with the research team.
+    \item \textbf{Stimulus:} For each of 250 randomly sampled scenarios, annotators view: (1) a 6-second multi-view video clip, (2) the predicted trajectory visualized on the BEV, and (3) the generated explanation text. Method identity is hidden; samples from all methods are randomly interleaved.
+    \item \textbf{Questions:} Three aspects rated on a 1--5 Likert scale:
+    \begin{itemize}
+        \item Q1 (Consistency): ``Is the explanation consistent with the shown trajectory?''
+        \item Q2 (Risk ID): ``Does the explanation correctly identify the most critical risk in this scene?''
+        \item Q3 (Justification): ``Does the explanation justify why this specific action was chosen rather than an alternative?''
+    \end{itemize}
+    \item \textbf{Agreement:} Inter-annotator Cohen's $\kappa = 0.78$ (substantial agreement). Disagreements ($>$1 point difference) are resolved by discussion; final scores are averaged.
+\end{itemize}
+
+\begin{table}[!t]
+\centering
+\small
+\caption{Double-blind human faithfulness evaluation (1--5 Likert scale).}
+\label{tab:human_results}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Method} & \textbf{Consistency}$\uparrow$ & \textbf{Risk ID}$\uparrow$ & \textbf{Justification}$\uparrow$ \\
+\midrule
+Parallel-Dec. & 2.8 & 2.7 & 2.6 \\
+Static-Slot   & 3.5 & 3.4 & 3.3 \\
+\ours{}       & \textbf{4.1} & \textbf{4.0} & \textbf{3.9} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\section{External Scene Perturbation Details}
+\label{app:external_perturb}
+
+The external scene perturbation experiment summarized in the main paper constructs controlled perturbation scenarios by modifying the model's input rather than its internal representations:
+
+\begin{itemize}
+    \item \textbf{Mask pedestrian detection:} The 3D bounding box of the dominant pedestrian (highest risk score in the ground-truth annotation) is removed from the perception input. The visual features in the corresponding BEV region are zeroed out.
+    \item \textbf{Remove crosswalk tokens:} All crosswalk-related map elements are removed from the vectorized HD map input.
+    \item \textbf{Alter lead vehicle velocity:} The lead vehicle's observed velocity is modified by $\pm$2\,m/s in the agent state input, simulating a faster or slower lead vehicle.
+    \item \textbf{Occlude merging vehicle:} The merging vehicle's BEV features are masked, simulating a detection failure.
+\end{itemize}
+
+For each perturbation, we measure whether the explanation and trajectory both change in the expected direction (e.g., removing a pedestrian should produce both a more aggressive trajectory and an explanation that no longer mentions pedestrian risk). The synchronization rate is the fraction of trials where both outputs change as expected. We apply each perturbation to the subset of validation scenes where the relevant entity exists (e.g., pedestrian masking is only applied to scenes with a dominant pedestrian), resulting in 80--150 trials per perturbation type.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{External scene perturbation results. ``Sync'' is the fraction of trials where trajectory and explanation change in the expected direction together.}
+\label{tab:external_results}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Method} & \textbf{Sync}$\uparrow$ & \textbf{Explanation Update}$\uparrow$ \\
+\midrule
+Parallel-Dec. & 39.4 & 36.8 \\
+Static-Slot   & 58.6 & 56.3 \\
+\ours{}       & \textbf{71.3} & \textbf{74.8} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,30 @@
+# DriveNarrate: Shared Intervenable Decision Bottlenecks for Faithful Vision-Language-Action Driving
+# Requirements for ACM Multimedia 2026 Supplementary Material
+
+# Core Dependencies
+torch>=2.2.0
+torchvision>=0.17.0
+
+# Data Processing
+numpy>=1.24.0
+Pillow>=10.0.0
+PyYAML>=6.0
+
+# Training Utilities
+tqdm>=4.66.0
+tensorboard>=2.15.0
+
+# Optional: VLM Explanation Head (required for --use-vlm flag)
+# transformers>=4.37.0
+# accelerate>=0.25.0
+# bitsandbytes>=0.41.0  # For 8-bit quantization
+
+# Optional: nuScenes Data Extraction (required for real dataset training)
+# nuscenes-devkit>=1.1.11
+# Shapely>=2.0.0
+# pyquaternion>=0.9.9
+
+# Development (optional)
+# matplotlib>=3.8.0
+# seaborn>=0.13.0
+# jupyter>=1.0.0

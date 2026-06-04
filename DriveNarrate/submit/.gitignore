@@ -1,0 +1,42 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Distribution
+build/
+dist/
+*.egg-info/
+*.egg
+
+# Virtual environments
+venv/
+env/
+.env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Outputs and checkpoints
+outputs/
+*.pt
+*.pth
+*.ckpt
+
+# Data cache
+data_cache/
+*.pt
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

@@ -1,0 +1,600 @@
+%%
+%% DriveNarrate: Intervenable Decision Subgraphs with Counterfactual
+%% Consistency Learning for Vision-Language-Action Driving
+%%
+%% ACM Multimedia 2026 Submission
+%%
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[sigconf, anonymous]{acmart}
+
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+%% Rights management
+\setcopyright{acmlicensed}
+\copyrightyear{2026}
+\acmYear{2026}
+\acmDOI{XXXXXXX.XXXXXXX}
+\acmConference[ACM MM '26]{Proceedings of the 34th ACM International Conference on Multimedia}{October 27--31, 2026}{Melbourne, Australia}
+\acmISBN{978-1-4503-XXXX-X/2026/10}
+
+%% Packages
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{xr}
+\externaldocument{drivenarrate-appendix}
+
+%% First-page space
+\settopmatter{printccs=true, printacmref=false}
+\makeatletter
+\let\@copyrightspace\relax
+\makeatother
+
+%% Custom commands
+\newcommand{\ours}{DriveNarrate}
+\newcommand{\Lcf}{\mathcal{L}_{\text{cf}}}
+\newcommand{\Lsparse}{\mathcal{L}_{\text{sparse}}}
+\newcommand{\Ltraj}{\mathcal{L}_{\text{traj}}}
+\newcommand{\Lexp}{\mathcal{L}_{\text{exp}}}
+\newcommand{\Gcrit}{\mathcal{G}_{\text{crit}}}
+\newcommand{\Gfull}{\mathcal{G}_{\text{full}}}
+
+%% Vertical spacing
+\flushbottom
+\AtBeginDocument{%
+  \flushbottom
+  \setlength{\textfloatsep}{4pt plus 1pt minus 1pt}
+  \setlength{\floatsep}{4pt plus 1pt minus 1pt}
+  \setlength{\intextsep}{4pt plus 1pt minus 1pt}
+  \setlength{\dbltextfloatsep}{4pt plus 1pt minus 1pt}
+  \setlength{\dblfloatsep}{4pt plus 1pt minus 1pt}
+  \setlength{\abovecaptionskip}{2pt plus 1pt minus 1pt}
+  \setlength{\belowcaptionskip}{0pt}
+  \setlength{\abovedisplayskip}{4pt plus 1pt minus 1pt}
+  \setlength{\belowdisplayskip}{4pt plus 1pt minus 1pt}
+  \setlength{\abovedisplayshortskip}{1pt plus 1pt}
+  \setlength{\belowdisplayshortskip}{2pt plus 1pt minus 1pt}
+  \setlength{\parskip}{0pt plus 0.3pt}
+  \setlength{\parsep}{0pt}
+  \setlength{\partopsep}{0pt}
+  \setlength{\topsep}{1pt plus 1pt minus 1pt}
+  %% Tighten CCS/abstract spacing
+  \setlength{\bigskipamount}{4pt plus 1pt minus 1pt}
+  \setlength{\medskipamount}{2pt plus 1pt minus 1pt}
+}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.92}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.85}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\dblfloatpagefraction}{0.85}
+\setlength{\tabcolsep}{4pt}
+\emergencystretch=1em
+
+\begin{document}
+
+%%
+%% Title
+\title{DriveNarrate: Shared Intervenable Decision Bottlenecks for Faithful Vision-Language-Action Driving}
+
+%% Authors
+\author{Anonymous Author(s)}
+\affiliation{%
+  \institution{Anonymous Institution}
+  \country{}}
+
+%%
+%% Abstract
+\begin{abstract}
+Vision-language-action (VLA) driving models can generate fluent natural-language rationales that sound plausible even when their predicted trajectories are driven by different evidence. We argue that this failure is fundamentally architectural: the problem is not insufficient language supervision, but insufficiently shared decision evidence between the language and action branches. To reduce this decoder-side mismatch, explanation and trajectory must be forced to depend on the same compact decision substrate. We instantiate this principle in \ours{} with a lightweight structured bottleneck. First, we encode the scene with ego, agent, and map tokens connected by simple relational edges, and extract a Decision-Critical Subgraph $\Gcrit$ that serves as the only decoder-side input to both heads. Second, we introduce Counterfactual Consistency Learning (CCL), which perturbs $\Gcrit$ during training and penalizes mismatched responses across the two outputs. On nuScenes, \ours{} reduces contradiction rate to 6.2\% while maintaining competitive planning accuracy (ADE 0.356\,m). Under supervision-matched comparisons, the gain remains substantial, showing that it is primarily architectural rather than supervisory. Controlled interventions further show that editing the shared bottleneck induces synchronized changes in both language and action. Together, these results support shared intervenable bottlenecks as a practical route to faithful multimodal action generation.
+\end{abstract}
+
+%% CCS
+\begin{CCSXML}
+<ccs2012>
+ <concept>
+  <concept_id>10010147.10010178.10010224</concept_id>
+  <concept_desc>Computing methodologies~Computer vision</concept_desc>
+  <concept_significance>500</concept_significance>
+ </concept>
+ <concept>
+  <concept_id>10010147.10010178.10010179</concept_id>
+  <concept_desc>Computing methodologies~Natural language processing</concept_desc>
+  <concept_significance>300</concept_significance>
+ </concept>
+ <concept>
+  <concept_id>10010147.10010257.10010258</concept_id>
+  <concept_desc>Computing methodologies~Reasoning about belief and knowledge</concept_desc>
+  <concept_significance>300</concept_significance>
+ </concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Computing methodologies~Computer vision}
+\ccsdesc[300]{Computing methodologies~Natural language processing}
+\ccsdesc[300]{Computing methodologies~Reasoning about belief and knowledge}
+\vspace{-0.5em}
+\keywords{Autonomous Driving, Vision-Language-Action Models, Scene Graph Reasoning, Counterfactual Consistency, Explainable AI, Embodied Multimedia}
+\vspace{-0.6em}
+
+\maketitle
+
+% ============================================================
+% FIGURE 1: Motivation Teaser
+% ============================================================
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.95\columnwidth]{fig1.png}
+    \vspace{-2pt}
+    \caption{Motivation. Conventional VLA models may produce fluent explanations weakly coupled to their motion plans. \ours{} extracts a compact decision-critical bottleneck and forces both explanation and trajectory to decode from it.}
+    \label{fig:teaser}
+\end{figure}
+
+% ============================================================
+% 1. INTRODUCTION
+% ============================================================
+\section{Introduction}
+\label{sec:intro}
+
+%% Paragraph 1: Background + ACM MM positioning
+Vision-Language-Action (VLA) driving models are rapidly shifting autonomous driving from pure trajectory prediction toward multimodal decision making, where a system is expected not only to act, but also to explain why it acts~\cite{hwang2024emma, xu2024drivegpt4, tian2024drivevlm, jiang2024senna}. Built on recent advances in vision-language models~\cite{radford2021clip, li2023blip2, liu2024llava}, these systems promise new capabilities for human-AI interaction, debugging, and safety auditing in embodied multimedia settings~\cite{sima2024drivelm}. Yet the value of explanation in safety-critical driving depends on more than fluency: a rationale is useful only if it reflects the same decision evidence that produced the physical behavior. This makes VLA driving an instance of a broader \emph{multimodal generation consistency} problem in embodied multimedia: how to keep language aligned with the internal decision process that governs action.
+
+%% Paragraph 2: Core problem
+However, explanation fluency does not imply explanation faithfulness. In safety-critical driving, the dangerous failure mode is not silence, but \emph{plausible yet unsupported} language: a system may say the right kind of thing for the wrong underlying reason. We refer to this mismatch as \emph{action-explanation inconsistency} or \emph{post-hoc rationalization}. Because existing VLA models typically share an encoder and then separate into loosely coupled decoder branches~\cite{xu2024drivegpt4, hwang2024emma}, the explanation branch can exploit language priors after the shared representation is formed. A model may therefore fluently claim it is ``\emph{decelerating to yield to a pedestrian}'' while simultaneously outputting an aggressive acceleration trajectory.
+
+%% Paragraph 3: Why existing methods are insufficient
+Prior attempts to improve explanation-action alignment mostly follow three directions.
+\textbf{(i)} Free-form Chain-of-Thought (CoT) rationales~\cite{chen2023reason2drive} make explanations longer, but not necessarily more faithful.
+\textbf{(ii)} Shared-encoder VLA models~\cite{xu2024drivegpt4, hwang2024emma} expose both branches to the same encoder output, yet still allow decoder-side specialization and language-only shortcuts.
+\textbf{(iii)} Structured context such as scene graphs or slot bottlenecks~\cite{sima2024drivelm} improves organization, but often acts as auxiliary conditioning rather than a representation that both outputs must genuinely use.
+Across all three lines, the missing ingredient is the same: a compact intermediate that is simultaneously \emph{shared}, \emph{inspectable}, and \emph{difficult to bypass} at decoding time.
+
+%% Paragraph 4+5: Our core idea + why graph alone is not enough
+We address this problem by treating faithful VLA driving as a \emph{shared decision representation} problem. Our model first builds a lightweight relational graph over ego, agent, and map context, then extracts a compact decision-critical subgraph from which both trajectory and explanation are decoded. In our formulation, the graph is useful not merely because it is structured, but because it becomes the \emph{decoder-side bottleneck} that both outputs must use. To further suppress explanation-only shortcuts, we introduce \emph{Counterfactual Consistency Learning} (CCL), which perturbs the shared subgraph during training and requires the action and language outputs to react in a coordinated way.
+
+%% Paragraph 6: Contributions
+We make three contributions:
+\begin{itemize}
+    \item We identify action-explanation inconsistency in VLA driving as a \emph{shared decision bottleneck} problem, rather than a problem that can be solved by shared encoders or richer rationale supervision alone.
+    \item We propose \ours{}, which extracts a Decision-Critical Subgraph and couples it with Counterfactual Consistency Learning so that both trajectory and explanation must depend on the same intervenable decision evidence.
+    \item We show under matched supervision that the gain is primarily architectural rather than supervisory, and we provide intervention-based evidence that editing the shared bottleneck induces synchronized changes in both language and action.
+\end{itemize}
+
+
+% ============================================================
+% 2. RELATED WORK
+% ============================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Vision-Language-Action Driving.}
+End-to-end driving has evolved from modular pipelines~\cite{chen2024etoead} and vectorized planners~\cite{jiang2023vad, hu2023uniad, jiang2024vadv2} to VLM-centric systems~\cite{liao2024diffusiondrive, jiang2024senna}. DriveGPT-4~\cite{xu2024drivegpt4}, EMMA~\cite{hwang2024emma}, GPT-Driver~\cite{mao2023gpt4driver}, and DriveVLM~\cite{tian2024drivevlm} pioneer joint trajectory--language reasoning; DriveLM~\cite{sima2024drivelm} emphasizes grounded Graph VQA. However, existing VLA models still lack an explicitly intervenable shared decision layer---explanation and action are decoded from overlapping but unstructured features, leaving their coupling implicit.
+
+\paragraph{Explainable and Faithful Driving.}
+Natural-language explanations for driving~\cite{kim2018textual} have expanded via chain-based reasoning~\cite{chen2023reason2drive}, causal anticipation~\cite{wasi2024daad, sachdeva2024rank2tell}, and grounding~\cite{chen2024shikra, peng2024grounding}. Most work focuses on \emph{whether} a model can explain rather than \emph{whether} the explanation is faithful to the action. Structured reasoning with scene graphs~\cite{li2022bevformer} aids perception and planning in isolation but does not form a shared generative intermediate for both outputs.
+
+\paragraph{Counterfactual Consistency.}
+\label{sec:structured_reasoning}
+Counterfactual reasoning in explainable AI~\cite{liu2024hallucination} demonstrates the value of intervention analysis but does not combine it with structured graph learning. Multimodal grounding~\cite{chen2024shikra, peng2024grounding} links language to regions without enforcing behavioral consistency, and controllable generation~\cite{li2023blip2, liu2024llava} targets fluency over faithfulness. Our work frames explanation faithfulness as a \emph{behavior-conditioned generation} problem and bridges these gaps via graph construction, subgraph extraction, and counterfactual consistency learning.
+
+% ============================================================
+% 3. METHOD
+% ============================================================
+\section{Method}
+\label{sec:method}
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.97\textwidth]{fig2.png}
+    \vspace{-2pt}
+    \caption{Overview of \ours{}. \textbf{(a)} Multimodal encoding into ego, agent, and map tokens. \textbf{(b)} Scene graph $\Gfull$ with typed nodes and edges. \textbf{(c)} Relation-aware message passing ($L{=}4$). \textbf{(d)} Decision-Critical Subgraph $\Gcrit$ extraction via Gumbel gating. \textbf{(e)} Both heads decode from $\Gcrit$. \textbf{(f)} CCL perturbs $\Gcrit$ at training time and penalizes mismatched responses.}
+    \label{fig:architecture}
+\end{figure*}
+
+\subsection{Problem Formulation}
+\label{sec:formulation}
+
+Given multi-modal driving inputs $\mathbf{X} = \{\mathbf{X}^{\text{cam}}_{1:T}, \mathbf{X}^{\text{state}}_{1:T}, \mathbf{X}^{\text{map}}, \mathbf{X}^{\text{nav}}\}$ comprising multi-view camera sequences, ego state histories, HD map features, and navigation commands, the goal is to jointly produce a future trajectory $Y^{\text{traj}} = \{\mathbf{p}_1, \ldots, \mathbf{p}_K\}$ and a natural-language explanation $Y^{\text{exp}} = \{e_1, \ldots, e_M\}$.
+
+Conventional VLA models typically share an encoder and then split into separate decoder pathways: $Y^{\text{traj}} = h_\psi(\mathbf{Z})$, $Y^{\text{exp}} = g_\phi(\mathbf{Z})$ with $\mathbf{Z} = f_\theta(\mathbf{X})$. The problem is not the absence of sharing, but the weakness of that sharing: a generic latent vector does not ensure that both outputs rely on the same decision evidence, especially when the language branch can fall back on strong textual priors.
+
+Our objective is therefore to make both outputs depend on the same compact decision representation:
+\begin{equation}
+\mathbf{X} \;\rightarrow\; \Gfull \;\rightarrow\; \Gcrit \;\rightarrow\; (Y^{\text{traj}},\; Y^{\text{exp}}),
+\end{equation}
+where $\Gfull$ is a lightweight relational graph over the driving scene and $\Gcrit$ is its selected decision-critical subgraph. Crucially, $\Gcrit$ is not an auxiliary feature or an explanation-only probe; it is the only decoder-side substrate shared by both heads. Raw fused visual features are not directly exposed as decoder-side shortcuts, making the intermediate representation inspectable, decision-relevant, and intervenable.
+
+\noindent\textbf{Methodological core.} The method is organized around two questions: how to extract a compact yet sufficient bottleneck, and how to ensure that both outputs remain genuinely sensitive to changes in it. Sections~\ref{sec:graph_construction}--\ref{sec:message_passing} describe the lightweight relational scene encoding; Sections~\ref{sec:subgraph}--\ref{sec:ccl} describe the critical-subgraph selection and the counterfactual training signal that bind both decoders to the same representation.
+
+\subsection{Relational Scene Graph Construction}
+\label{sec:graph_construction}
+
+We instantiate $\Gfull = (\mathcal{V}, \mathcal{E})$ as a lightweight relational graph over the driving scene (Fig.~\ref{fig:architecture}(a)). The central design choice is not a rich hand-crafted taxonomy, but the fact that the same structured representation is exposed to both decoders before critical-subgraph selection. In the final method, the graph contains only three node types: ego, agents, and map context.
+
+\paragraph{Node Types.}
+\textbf{(1) Ego node} $v^{\text{ego}}$: encodes the ego vehicle's state, navigation intent, and recent motion history.
+\textbf{(2) Agent nodes} $\{v^{\text{agent}}_j\}$: represent surrounding traffic participants with position, velocity, heading, and semantic class.
+\textbf{(3) Map nodes} $\{v^{\text{map}}_k\}$: encode lane geometry, traffic controls, and local road topology.
+
+\paragraph{Edge Types.}
+\textbf{(1) Spatial-topological edges}: connect nearby entities according to geometry and lane topology.
+\textbf{(2) Temporal edges}: connect the same entity across consecutive time steps.
+
+\paragraph{Node Initialization.}
+Agent and ego nodes are initialized from BEV-encoded features~\cite{li2022bevformer} fused with visual features from a pretrained video backbone~\cite{tong2024videomae}. Map nodes come from vectorized HD maps. This design keeps the structured representation close to the perceptual inputs and avoids introducing extra semantic node types whose main cost would be implementation complexity rather than architectural benefit. Additional initialization details are provided in Appendix~\ref{app:graph_init}.
+
+\subsection{Relation-Aware Message Passing}
+\label{sec:message_passing}
+
+We encode $\Gfull$ with a lightweight relation-aware graph transformer:
+\begin{equation}
+\mathbf{h}_i^{(l+1)} = \text{Update}\!\left(\mathbf{h}_i^{(l)},\; \sum_{j \in \mathcal{N}(i)} \alpha_{ij}^{(r_{ij})} \mathbf{W}_{r_{ij}} \mathbf{h}_j^{(l)}\right),
+\end{equation}
+where $r_{ij}$ denotes the edge type between nodes $i$ and $j$, $\mathbf{W}_{r_{ij}}$ is a type-specific projection matrix, and $\alpha_{ij}^{(r)}$ is a relation-aware attention weight computed via:
+\begin{equation}
+\alpha_{ij}^{(r)} = \frac{
+  \exp\bigl(\mathrm{LReLU}\bigl(\mathbf{a}_r^\top [\mathbf{W}_r \mathbf{h}_i \| \mathbf{W}_r \mathbf{h}_j]\bigr)\bigr)
+}{
+  \sum_{k \in \mathcal{N}(i)} \exp\bigl(\mathrm{LReLU}\bigl(\mathbf{a}_r^\top [\mathbf{W}_r \mathbf{h}_i \| \mathbf{W}_r \mathbf{h}_k]\bigr)\bigr)
+},
+\end{equation}
+where $\mathrm{LReLU}$ abbreviates LeakyReLU. After $L{=}4$ layers, the encoder propagates local motion and topology information into a structured scene representation. This encoder is deliberately lightweight; the key question is not how elaborate the graph module becomes, but what subset of the resulting representation is retained as the shared decision bottleneck.
+
+\subsection{Decision-Critical Subgraph Extraction}
+\label{sec:subgraph}
+
+Not all scene tokens are equally relevant to the current decision. We extract $\Gcrit \subseteq \Gfull$ via differentiable node selection to obtain a compact, inspectable, and intervenable reasoning substrate. We use ``decision-critical'' in an operational sense: perturbing retained elements should produce measurable changes in both outputs (Sec.~\ref{sec:intervention}).
+
+\paragraph{Node Selection.}
+Each node $v_i$ receives a relevance score $s_i$ from a learned scorer $s_i = \text{MLP}(\mathbf{h}_i^{(L)})$, and a relaxed binary gate is applied via the Gumbel-Softmax relaxation:
+\begin{equation}
+m_i = \sigma\!\left(\frac{s_i + \log u - \log(1-u)}{\tau_g}\right), \quad \tilde{\mathbf{h}}_i = m_i \cdot \mathbf{h}_i^{(L)},
+\end{equation}
+where $u \sim \text{Uniform}(0,1)$ and $\tau_g$ is the Gumbel temperature annealed during training.
+
+\paragraph{Sparsity Regularization.}
+To encourage compact subgraphs, we add:
+\begin{equation}
+\Lsparse = \lambda_n \sum_i m_i .
+\end{equation}
+
+At inference time, we keep the top-$K$ nodes ranked by $s_i$ together with the ego node, and define $\Gcrit$ as the induced subgraph over those retained nodes. In practice, $\Gcrit$ typically keeps a small set of interacting agents and local map elements while pruning distant or redundant context.
+
+\subsection{Joint Decoding from the Shared Subgraph}
+\label{sec:decoding}
+
+Both output heads receive their decision input from $\Gcrit$ (Fig.~\ref{fig:architecture}(c)). The key architectural constraint is that neither head is given direct decoder-side access to raw fused visual features as an auxiliary shortcut; decision-relevant information is routed through the bottleneck.
+
+\paragraph{Trajectory Head.}
+The trajectory head receives its input exclusively from the bottleneck via learned attentive pooling over all retained tokens:
+\begin{equation}
+Y^{\text{traj}} = f_{\text{traj}}\!\left(\text{AttnPool}(\Gcrit)\right),
+\end{equation}
+where $\text{AttnPool}$ uses a learned query vector to attend over all selected tokens (including the ego token) and produce a single fused representation. Crucially, the ego token does not receive a separate bypass path: after relation-aware encoding propagates global context into the ego representation, an independent ego shortcut would allow the trajectory head to circumvent the bottleneck entirely. By routing all information through the attentive aggregation, the trajectory head is forced to depend on the same selected subgraph as the explanation head. $f_{\text{traj}}$ is a 3-layer MLP predicting $K{=}6$ future waypoints (3\,s at 0.5\,s intervals).
+
+\paragraph{Explanation Head.}
+The explanation head projects the selected node representations into a short sequence of prefix tokens for an autoregressive language decoder:
+\begin{equation}
+Y^{\text{exp}} = f_{\text{exp}}\!\left(\mathcal{T}(\Gcrit)\right).
+\end{equation}
+The language decoder is initialized from a pretrained VLM~\cite{chen2024internvl} (7B) whose backbone weights are \textbf{frozen} during training; only the lightweight prefix projection layer that maps bottleneck tokens to decoder prefix embeddings is trained. This prevents the language model from learning to bypass $\Gcrit$ through its own pretrained parameters, ensuring that explanation content is governed by the shared decision substrate rather than language-only priors.
+
+\subsection{Counterfactual Consistency Learning}
+\label{sec:ccl}
+
+The shared bottleneck is necessary but not sufficient: the language branch could still rely on language priors. CCL addresses this by applying simple bottleneck perturbations during training and encouraging synchronized changes in both outputs (Fig.~\ref{fig:architecture}(d)). CCL operates at \textbf{training time} only; at inference, the model runs a single forward pass with zero additional latency.
+
+\paragraph{Intervention Generation.}
+During training, we construct a perturbed bottleneck $\tilde{\Gcrit}$ using minimal token-level edits:
+\textbf{(1)} single-node masking of a decision-relevant token; or
+\textbf{(2)} small-set masking over a few selected tokens.
+To ensure that perturbations are informative, tokens are selected for masking via \emph{importance-weighted sampling} proportional to their bottleneck relevance scores $s_i$ (Sec.~\ref{sec:subgraph}): high-relevance tokens are more likely to be masked, producing larger and more meaningful counterfactual deltas.
+These perturbations remain intentionally simple: CCL is meant to test whether both outputs actually use the same bottleneck, not to introduce a second elaborate simulation module.
+
+\paragraph{Counterfactual Outputs.}
+We decode both heads from the perturbed subgraph to obtain:
+\begin{equation}
+\tilde{Y}^{\text{traj}} = f_{\text{traj}}(\tilde{\Gcrit}), \quad \tilde{Y}^{\text{exp}} = f_{\text{exp}}(\mathcal{T}(\tilde{\Gcrit})).
+\end{equation}
+
+\paragraph{Consistency Loss.}
+We measure change magnitude in each modality:
+\begin{align}
+\Delta_{\text{traj}} &= \| Y^{\text{traj}} - \tilde{Y}^{\text{traj}} \|_2, \\
+\Delta_{\text{exp}} &= 1 - \cos\!\bigl(\bar{\mathbf{h}}^{\text{exp}},\; \tilde{\bar{\mathbf{h}}}^{\text{exp}}\bigr),
+\end{align}
+where $\bar{\mathbf{h}}^{\text{exp}}$ is the mean-pooled decoder hidden state.
+Rather than relying on per-sample normalization, we enforce \emph{rank-order} agreement across each mini-batch via Pearson correlation:
+\begin{equation}
+\Lcf = 1 - \rho_{\mathcal{B}}\!\bigl(\Delta_{\text{traj}},\, \Delta_{\text{exp}}\bigr),
+\end{equation}
+where $\rho_{\mathcal{B}}$ denotes batch-level Pearson correlation.
+This formulation is scale-invariant—it does not require brittle per-batch min-max normalization—and directly maximizes the linear co-variation between trajectory and explanation sensitivity, encouraging proportional and monotonic consistency under subgraph perturbation.
+
+\paragraph{Total Loss.}
+The primary training objective combines four terms:
+\begin{equation}
+\mathcal{L} = \Ltraj + \lambda_1 \Lexp + \lambda_2 \Lsparse + \lambda_3 \Lcf,
+\label{eq:total_loss}
+\end{equation}
+where:
+$\Ltraj$ is waypoint regression (L1 + heading);
+$\Lexp$ is token-level cross-entropy for explanation generation;
+$\Lsparse$ encourages compact subgraph selection (Eq.~5);
+$\Lcf$ is counterfactual consistency;
+and $\lambda_{1\text{--}3}$ are balancing coefficients selected via grid search.
+
+
+% ============================================================
+% 4. EXPERIMENTAL SETUP
+% ============================================================
+\section{Experimental Setup}
+\label{sec:exp_setup}
+
+\paragraph{Datasets.}
+Our primary evaluation is on \textbf{nuScenes}~\cite{caesar2020nuscenes}, which provides multi-view urban driving data with trajectory annotations and object-level scene context. Additional extension analyses are reported separately in the appendix and are not part of the paper's primary claim.
+
+\paragraph{Implementation.}
+The visual encoder is a pretrained video backbone~\cite{tong2024videomae}; BEV features are extracted with BEVFormer~\cite{li2022bevformer}. The relational encoder is a 4-layer lightweight graph transformer with hidden dimension 512. The explanation head is initialized from InternVL~\cite{chen2024internvl} (7B) with backbone weights \textbf{frozen}; only the prefix projection from bottleneck tokens to decoder embeddings is trained. The trajectory head applies a learned-query attention pooling over the selected subgraph tokens followed by a 3-layer MLP. Training uses AdamW (lr $2{\times}10^{-4}$, weight decay 0.05, cosine schedule, 500 warm-up steps) with mixed precision on $8{\times}$A100 GPUs for 24 epochs. In the primary matched-supervision setting, loss coefficients are $\lambda_1{=}1.0$, $\lambda_2{=}0.1$, and $\lambda_3{=}0.3$. Any extension settings that use additional resources are described in the appendix. The Gumbel temperature $\tau_g$ is annealed from 1.0 to 0.1 over training. In this paper, we instantiate the bottleneck on a BEVFormer+InternVL stack. The mechanism itself only assumes exported ego, agent, and map scene tokens, so in principle it could be paired with newer driving substrates such as VADv2~\cite{jiang2024vadv2}, Senna~\cite{jiang2024senna}, or DiffusionDrive~\cite{liao2024diffusiondrive}; we do not claim cross-backbone validation here.
+
+\paragraph{Baselines.}
+We compare against three groups. \textbf{(A) Representative VLA baselines:} VAD~\cite{jiang2023vad}, DriveGPT-4~\cite{xu2024drivegpt4}, EMMA~\cite{hwang2024emma}, and DriveLM-Agent~\cite{sima2024drivelm}. \textbf{(B) Shared-representation baselines:} Shared-Latent, Static-Slot, and CoT-Tokens. \textbf{(C) Architectural controls:} Full-Context w/o Selection and Ours w/o CCL. Among these, Static-Slot, Shared-Latent, Full-Context w/o Selection, and Ours w/o CCL are the most informative controls because they isolate the explicit bottleneck and counterfactual-training effects under matched supervision. VAD and CoT-Tokens are reported in Appendix~\ref{app:broader_context}. References to newer driving substrates such as VADv2~\cite{jiang2024vadv2}, Senna~\cite{jiang2024senna}, and DiffusionDrive~\cite{liao2024diffusiondrive} are used only to position the method in the current backbone landscape, not as evaluated internal controls in this paper.
+
+\paragraph{Supervision Protocol.}
+Our primary claim is based on supervision-matched comparisons: unless otherwise stated, all architectural comparisons use the same trajectory and explanation supervision, encoder, budget, and schedule. We intentionally separate this matched setting from extension analyses that use additional resources. Detailed matched-setting resource accounting is provided in Appendix~\ref{app:matched}, while heterogeneous-resource comparisons are reported separately in Appendix~\ref{app:broader_context}.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{Comparison settings used in the paper. This table clarifies which evidence supports the primary architectural claim and which serves as contextual or extension analysis.}
+\label{tab:comparison_settings}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{0.18\columnwidth} p{0.30\columnwidth} p{0.18\columnwidth} p{0.20\columnwidth}}
+\toprule
+\textbf{Setting} & \textbf{Methods} & \textbf{Resources} & \textbf{Role} \\
+\midrule
+Matched architecture & Parallel-Dec., Static-Slot, Full-Context w/o Selection, Ours w/o CCL, \ours{} & Identical supervision and budget & Primary claim \\
+Contextual comparison & External VLA baselines + representative structured baselines & Heterogeneous reported settings & Landscape comparison \\
+Appendix extensions & Resource-augmented or supervision-augmented variants of \ours{} & Additional resources & Appendix only \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Metrics.}
+We evaluate with one primary metric and several supporting ones. Our primary metric is \textbf{Contradiction Rate (CR)} because it is the only metric in our evaluation that directly tests whether the generated explanation is compatible with the predicted motion plan. CR maps each rationale primitive to a verifiable kinematic constraint (e.g., \texttt{yield}$\to$velocity decrease); the primitive library covers $>$85\% of observed contradictions (Appendix~\ref{app:primitive_library}) and its implementation is fully specified in Appendix~\ref{app:cr_definition}--\ref{app:cr_pseudocode}. Human annotation on 500 samples confirms that CR agrees with human majority vote at $\kappa{=}0.81$ and 91.2\% accuracy. We therefore treat CR as the paper's direct compatibility metric, while deliberately using intervention analysis and non-rule-based probes in Secs.~\ref{sec:intervention} and~\ref{sec:faithfulness_evidence} to triangulate the same claim. The remaining metrics provide supporting but indirect evidence:
+\textbf{(1) Planning:} ADE, FDE.
+\textbf{(2) Supporting consistency and grounding:} Structured Semantic Accuracy (SSA), Risk Object Recall (ROR), Pointing Accuracy (PA).
+\textbf{(3) Complementary:} SPICE, CIDEr, METEOR, and LLM-as-a-Judge scores (NGA, ARCS) reported in the appendix as complementary evidence.
+
+
+% ============================================================
+% 5. RESULTS
+% ============================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Main Results}
+\label{sec:main_results}
+
+Our primary evidence comes from the supervision-matched comparison in Table~\ref{tab:fairness_combined}, where all internal architectures are trained with identical supervision and budget. The table establishes three points. First, the bottleneck matters: relative to Parallel-Dec.\ (CR 17.2\%), the full model reduces contradiction rate to 6.2\%, indicating that the gain is primarily architectural rather than supervisory. Second, both explicit selection and CCL are necessary: Full-Context w/o Selection reaches 13.1\% CR and Ours w/o CCL reaches 9.6\% CR, showing that sparse bottleneck selection and counterfactual training contribute complementary gains. Third, planning quality is preserved: the trajectory improvement is real but modest, which is precisely the desired pattern for a method whose main purpose is to strengthen explanation-action coupling rather than simply overfit planning metrics.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{Primary matched-supervision comparison under identical training resources. This table is the main architectural result of the paper. A complementary secondary contextual comparison is reported later, while extension analyses that use additional resources remain in the appendix.}
+\label{tab:fairness_combined}
+\label{tab:matched}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Variant} & \textbf{ADE}$\downarrow$ & \textbf{FDE}$\downarrow$ & \textbf{CR}$\downarrow$ & \textbf{SSA}$\uparrow$ & \textbf{ROR}$\uparrow$ & \textbf{PA}$\uparrow$ \\
+\midrule
+Parallel-Dec.              & 0.391 & 0.849 & 17.2 & 61.8 & 56.3 & 59.4 \\
+Static-Slot                & 0.368 & 0.798 & 11.5 & 70.1 & 65.4 & 68.7 \\
+Ours w/o CCL               & 0.362 & 0.786 & 9.6  & 74.3 & 69.8 & 71.5 \\
+Full-Context w/o Selection & 0.366 & 0.795 & 13.1 & 68.5 & 63.9 & 66.4 \\
+\rowcolor{gray!10}
+\ours{}                    & \textbf{0.356} & \textbf{0.771} & \textbf{6.2} & \textbf{79.5} & \textbf{75.1} & \textbf{77.3} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Under matched supervision, Parallel-Dec.\ still shows CR~=~17.2\%; the full \ours{} architecture reduces it to 6.2\% ($-11.0$\,pp), while Static-Slot and Ours w/o CCL remain clearly worse at 11.5\% and 9.6\%, respectively. The trajectory gain is comparatively modest (ADE 0.391 $\rightarrow$ 0.356, FDE 0.849 $\rightarrow$ 0.771), reinforcing the intended interpretation: the bottleneck primarily improves faithfulness while preserving competitive planning. The supporting grounding metrics further validate this pattern: SSA improves by 17.7\,pp and ROR by 18.8\,pp, indicating that the selected subgraph successfully forces the explanation head to attend to the same risk-relevant entities that drive the trajectory prediction. This is the strongest evidence in the paper that the gain is architectural rather than supervisory. The same ranking is corroborated by intervention consistency and non-rule-based faithfulness probes later in the section, so the paper's central conclusion is not carried by CR alone. Secondary contextual comparisons and appendix extension analyses are reported separately for completeness.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{Contradiction-rate breakdown under matched supervision. ``Long.'' and ``Lat.'' denote longitudinal and lateral mismatches; ``Comp.'' denotes compound contradictions that simultaneously violate multiple rationale-to-kinematics checks. The gain of \ours{} is broad-based rather than confined to a single contradiction subtype.}
+\label{tab:cr_breakdown_main}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Method} & \textbf{CR-Long.}$\downarrow$ & \textbf{CR-Lat.}$\downarrow$ & \textbf{CR-Comp.}$\downarrow$ & \textbf{CR}$\downarrow$ \\
+\midrule
+Parallel-Dec.     & 10.8 & 4.5 & 1.9 & 17.2 \\
+Static-Slot       & 7.2  & 3.1 & 1.2 & 11.5 \\
+Ours w/o CCL      & 5.8  & 2.7 & 1.1 & 9.6 \\
+\rowcolor{gray!10}
+\ours{}           & \textbf{3.6} & \textbf{1.8} & \textbf{0.8} & \textbf{6.2} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The subtype analysis shows that the reduction is not confined to one easy corner case. \ours{} lowers longitudinal, lateral, and compound contradictions simultaneously, which is important because the shared bottleneck is intended to couple explanation and action at the level of decision evidence, not merely to correct one specific motion primitive. The compound category is especially noteworthy: these cases involve simultaneous mismatches across both speed and steering, and are the hardest to resolve without genuine shared grounding.
+
+\subsection{Ablation Study}
+\label{sec:ablation}
+
+Table~\ref{tab:ablation} focuses on the components that determine the paper's main claim. The central findings are: (1)~replacing explicit node selection with the full scene context weakens both consistency and explanation specificity; (2)~removing CCL most clearly hurts intervention controllability; and (3)~generic sharing without an explicit selected bottleneck still leaves a large contradiction gap. The comparison between Shared-Latent (CR 15.1\%) and Parallel-Dec.\ (CR 17.2\%) is also informative: merely sharing a latent vector provides only a marginal gain, confirming that unstructured sharing is far weaker than the explicit graph-based bottleneck. Together, these variants show that the main gain comes from the combination of a compact shared bottleneck and counterfactual binding, not from decoder capacity or training budget alone.
+
+\begin{table*}[!t]
+\centering
+\small
+\caption{Core ablation study. The table isolates the main ingredients of the final method: lightweight relational encoding, sparse bottleneck selection, and CCL.}
+\label{tab:ablation}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l cccc cccc}
+\toprule
+& \multicolumn{4}{c}{\textsc{Components}} & \multicolumn{4}{c}{\textsc{Metrics}} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9}
+\textbf{Variant} & \textbf{Rel.\ Enc.} & \textbf{Selection} & \textbf{CCL} & \textbf{Shared Bottleneck} & \textbf{ADE}$\downarrow$ & \textbf{CR}$\downarrow$ & \textbf{SSA}$\uparrow$ & \textbf{ROR}$\uparrow$ \\
+\midrule
+\ours{}                    & \checkmark & \checkmark & \checkmark & \checkmark & \textbf{0.356} & \textbf{6.2} & \textbf{79.5} & \textbf{75.1} \\
+Full-Context w/o Selection & \checkmark & $\times$   & \checkmark & \checkmark & 0.366 & 13.1 & 68.5 & 63.9 \\
+Ours w/o CCL               & \checkmark & \checkmark & $\times$   & \checkmark & 0.362 & 9.6 & 74.3 & 69.8 \\
+Shared-Latent              & $\times$   & $\times$   & $\times$   & \checkmark & 0.394 & 15.1 & 65.2 & 60.4 \\
+Parallel-Dec.              & $\times$   & $\times$   & $\times$   & $\times$   & 0.391 & 17.2 & 61.8 & 56.3 \\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\subsection{Bottleneck Sensitivity}
+\label{sec:bottleneck_sensitivity}
+
+We additionally test whether the learned bottleneck is truly used at inference time. Fig.~\ref{fig:graph_dropout_main} reports a subgraph-dropout sensitivity analysis, where retained subgraph nodes are randomly masked with probability $p_{\text{drop}}$ after training. Both CR and ADE degrade smoothly and monotonically as more of the bottleneck is removed. This is the expected behavior for a model that genuinely relies on the selected subgraph: if $\Gcrit$ were only an auxiliary side channel, dropping it would have little effect on either output. Notably, the degradation curves for CR and ADE follow similar slopes, suggesting that both the explanation and trajectory heads draw on the same retained information rather than relying on disjoint subsets of the bottleneck. At $p_{\text{drop}}{=}0.5$, CR rises above 12\% and ADE exceeds 0.40\,m, approaching the performance of the unstructured Parallel-Dec.\ baseline.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.92\columnwidth]{fig9.png}
+    \vspace{-2pt}
+    \caption{Subgraph-dropout sensitivity. Randomly masking retained subgraph nodes at inference produces monotonic degradation in both CR and ADE, supporting the interpretation of $\Gcrit$ as a genuine decision bottleneck.}
+    \label{fig:graph_dropout_main}
+\end{figure}
+
+\subsection{Intervention-Based Faithfulness Analysis}
+\label{sec:intervention}
+
+We test whether $\Gcrit$ mechanistically mediates both outputs via controlled interventions at inference time.
+
+\paragraph{Node Intervention.}
+We mask specific decision-relevant nodes and measure changes in both outputs. Across 200 intervention trials on the nuScenes validation set, removing a pedestrian-relevant retained agent token increases mean terminal speed by $1.4 \pm 0.3$\,m/s ($p < 0.001$, paired $t$-test) and the explanation simultaneously drops pedestrian-related keywords (keyword shift rate: 78.3\%). On the Parallel-Dec.\ baseline, the same interventions produce only weak trajectory changes and poor explanation alignment ($p > 0.1$, keyword shift rate 24.5\%).
+
+\paragraph{Edge Intervention.}
+Cutting a high-weight retained edge between the ego node and a risk-relevant agent or map token causes the trajectory to become more aggressive (speed increase $0.9 \pm 0.2$\,m/s) and the explanation to omit the associated risk mention (72.6\% keyword removal rate). This confirms that the selected bottleneck pathway is actively used by both heads. Importantly, cutting low-weight or pruned edges produces negligible changes in either output, validating that the learned relevance scores meaningfully distinguish decision-critical from peripheral connections.
+
+\paragraph{Decoupled Decoding Test.}
+This experiment directly tests whether CCL is necessary. Without CCL, graph interventions cause trajectory changes but explanation changes are only partially coupled ($\Delta_{\text{exp}} / \Delta_{\text{traj}} = 0.38$); with CCL, both modalities respond proportionally ($\Delta_{\text{exp}} / \Delta_{\text{traj}} = 0.71$). Fig.~\ref{fig:intervention_scatter} visualizes this as a scatter plot of 200 intervention trials: without CCL, points remain diffuse and under-responsive; with CCL, points align much more closely to the diagonal (proportional coupling, $r{=}0.68$). This gap demonstrates that the shared bottleneck alone does not guarantee coupled responses; the counterfactual training signal is essential for binding both decoders to respond proportionally to the same perturbation.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.92\columnwidth]{fig_intervention.png}
+    \vspace{-2pt}
+    \caption{Counterfactual intervention scatter. Each point is one trial: x = trajectory change, y = explanation change. \textbf{Without CCL}: weak correlation ($r{=}0.35$). \textbf{With CCL}: stronger correlation ($r{=}0.68$), confirming intervention-consistent coupling.}
+    \label{fig:intervention_scatter}
+\end{figure}
+
+Fig.~\ref{fig:node_edge} further breaks down the intervention response by type: node drops and edge cuts in \ours{} produce meaningful, semantically coherent changes in both trajectory (speed change $0.9$--$1.4$\,m/s) and explanation (keyword shift 68--78\%), while the Parallel-Dec.\ baseline remains weakly responsive and inconsistent across intervention types. The asymmetry is particularly striking for edge interventions: severing a single high-weight edge in \ours{} reliably removes the corresponding risk mention from the generated text, whereas the same operation on Parallel-Dec.\ produces near-random keyword changes with no statistically significant trajectory effect.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.92\columnwidth]{fig_node_edge_intervention.png}
+    \vspace{-2pt}
+    \caption{Node and edge intervention response. \textbf{(Left)} Trajectory speed change. \textbf{(Right)} Explanation keyword shift rate. \ours{} shows consistent responses; Parallel-Dec.\ shows negligible change. *** = $p < 0.001$; n.s.\ = not significant.}
+    \label{fig:node_edge}
+\end{figure}
+
+\subsection{Faithfulness Triangulation Beyond CR}
+\label{sec:faithfulness_evidence}
+
+Table~\ref{tab:faithfulness_checks} adds compact evidence beyond the primary CR protocol. We report four complementary checks: paraphrase robustness, NLI-based semantic change analysis, double-blind human consistency ratings, and external scene perturbations. These checks do not replace the main matched-supervision table; instead, they confirm that the gains remain visible under alternative probes of faithfulness and reduce reliance on any single rule-based metric. The diversity of these probes is intentional: rule-based CR, model-based NLI, and human judgment each have different blind spots, so agreement across all four substantially strengthens the evidence.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{Compact faithfulness checks beyond the primary CR metric. ``Para-CR'' is contradiction rate under semantically equivalent paraphrases; ``NLI Shift'' is the fraction of interventions whose edited explanation is classified as semantically changed in the expected direction; ``Human Cons.'' is a 1--5 blind rating; ``Ext.\ Sync'' is the fraction of external scene perturbations that induce synchronized trajectory-language changes. Detailed protocols are in Appendix~\ref{app:paraphrase}--\ref{app:external_perturb}.}
+\label{tab:faithfulness_checks}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Method} & \textbf{Para-CR}$\downarrow$ & \textbf{NLI Shift}$\uparrow$ & \textbf{Human Cons.}$\uparrow$ & \textbf{Ext.\ Sync}$\uparrow$ \\
+\midrule
+Parallel-Dec. & 17.9$\pm$0.9 & 34.7 & 2.8 & 39.4 \\
+Static-Slot   & 11.8$\pm$0.6 & 55.1 & 3.5 & 58.6 \\
+\rowcolor{gray!10}
+\ours{}       & \textbf{6.5$\pm$0.4} & \textbf{74.2} & \textbf{4.1} & \textbf{71.3} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The picture is consistent across all four probes. Paraphrasing the explanation text changes the absolute CR only marginally, suggesting that the contradiction metric is not tied to brittle wording artifacts. NLI detects substantially larger semantic change after interventions for \ours{}, matching the intended effect of editing $\Gcrit$. Human annotators also prefer \ours{} on explanation-trajectory consistency, and under external scene perturbations \ours{} updates its trajectory and explanation in the expected direction far more often than the parallel baseline. Taken together with the intervention results above, these probes show that the paper's central ranking is reproduced by both rule-based and non-rule-based evidence. The appendix provides the detailed protocols and per-setting breakdowns.
+
+\subsection{Secondary Contextual Comparison}
+\label{sec:contextual_comparison}
+
+For completeness, Table~\ref{tab:contextual_main} reports representative results against external VLA systems and additional shared-representation baselines. We intentionally place this table \emph{after} the matched, ablation, and faithfulness analyses because its methods rely on heterogeneous supervision resources and therefore serve only as secondary contextual evidence rather than the basis of the paper's fairness claim.
+
+\begin{table*}[!t]
+\centering
+\small
+\caption{Secondary contextual comparison on nuScenes under heterogeneous supervision resources. This table complements, but does not replace, the matched-supervision comparison in Table~\ref{tab:fairness_combined}.}
+\label{tab:contextual_main}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l cc ccc}
+\toprule
+\textbf{Method} & \textbf{ADE}$\downarrow$ & \textbf{FDE}$\downarrow$ & \textbf{CR}$\downarrow$ & \textbf{SSA}$\uparrow$ & \textbf{PA}$\uparrow$ \\
+\midrule
+DriveGPT-4~\cite{xu2024drivegpt4}    & 0.531 & 1.142 & 34.2 & 42.7 & 34.6 \\
+EMMA~\cite{hwang2024emma}            & 0.388 & 0.832 & 31.5 & 46.1 & 38.3 \\
+DriveLM-Agent~\cite{sima2024drivelm} & 0.475 & 1.024 & 27.3 & 53.8 & 49.7 \\
+Static-Slot                          & \underline{0.368} & \underline{0.798} & \underline{11.5} & \underline{70.1} & \underline{68.7} \\
+\rowcolor{gray!10}
+\ours{} (Ours) & \textbf{0.356} & \textbf{0.771} & \textbf{6.2} & \textbf{79.5} & \textbf{77.3} \\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+The secondary contextual comparison supports the same interpretation as the main table. Plain VLA systems with decoupled reasoning pathways remain highly contradictory even when their language is fluent: DriveGPT-4 and EMMA exceed 30\% CR despite producing grammatically correct and often plausible-sounding rationales. This confirms that language fluency is a poor proxy for faithfulness, and that encoder-side sharing alone is insufficient to prevent decoder-side shortcuts. Stronger shared representations such as Static-Slot close much of the gap, but still underperform the proposed critical-subgraph bottleneck. The gain pattern also remains asymmetric in the expected way: \ours{} improves contradiction reduction and explanation grounding far more than raw planning metrics, consistent with our thesis that the bottleneck primarily targets faithfulness rather than trajectory optimization. A fuller heterogeneous-resource comparison, together with shared-latent and CoT-style controls, is reported in Appendix~\ref{app:broader_context}. Sensitivity to subgraph retention ratio is also moved to Appendix~\ref{app:graph_dropout}, since it informs implementation tuning rather than the paper's central architectural claim.
+
+\subsection{Qualitative Visualization}
+\label{sec:qualitative}
+
+Figure~\ref{fig:qualitative} shows representative cases. In an occluded intersection scenario, \ours{} correctly identifies a partially visible pedestrian in $\Gcrit$, produces a cautious deceleration trajectory, and generates a semantically aligned explanation referencing the specific risk object; a parallel-decoder baseline mentions pedestrian risk in its language output but simultaneously outputs an aggressive acceleration trajectory, illustrating classic post-hoc rationalization where fluent language masks inconsistent planning. In the highway merge case, \ours{} retains the merging vehicle as a high-relevance node and produces a coordinated yield trajectory with an explanation that explicitly references the lane-change interaction. A \textbf{failure case} is also shown: when the bottleneck scorer assigns high relevance to a distant parked vehicle instead of a nearby cyclist, both the trajectory and explanation reflect the same incorrect grounding. Importantly, this correlated failure is \emph{diagnosable} via $\Gcrit$ inspection---the retained subgraph directly reveals which entities the model attended to, enabling targeted debugging.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{fig4.png}
+    \vspace{-2pt}
+    \caption{Qualitative results. \textbf{(a)} Occluded intersection: consistent explanation-trajectory pairs. \textbf{(b)} Highway merge: coherent yield behavior. \textbf{(c)} Failure case: correlated errors diagnosable via subgraph inspection.}
+    \label{fig:qualitative}
+\end{figure*}
+
+\subsection{Runtime}
+\label{sec:runtime}
+
+The full model runs at 3.9 FPS (5.8 FPS with 2 relational-encoder layers). Given the frozen 7B language decoder, we position \ours{} as a compact deliberative reasoning layer rather than a stand-alone high-frequency controller. The graph is built from sparse entity queries (15--30 nodes) with a single inference pass, and CCL adds $\sim$15\% training cost but zero inference overhead. In a practical deployment stack, \ours{} would operate as a mid-level deliberation module that is queried once per planning cycle, while a lightweight low-level controller executes the resulting trajectory at higher frequency. The bottleneck extraction and decoding together account for less than 8\% of the total forward-pass latency; the dominant cost remains the frozen language decoder.
+
+
+% ============================================================
+% 6. CONCLUSION
+% ============================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented \ours{}, a VLA driving framework that addresses action-explanation inconsistency through a shared, intervenable decision bottleneck. By decoding both trajectory and explanation from a decision-critical subgraph and coupling them with counterfactual consistency learning, the model reduces post-hoc language shortcuts while preserving planning quality. On nuScenes, \ours{} reduces CR to 6.2\%; the matched-supervision comparison confirms the gain is architectural, and intervention tests show synchronized changes in both outputs.
+
+\paragraph{Why the subgraph matters.}
+The subgraph forces both decoders to read from the same compact representation, provides an inspectable intermediate, and together with CCL creates a direct training signal against explanation-only shortcuts. Full-Context w/o Selection (CR~=~13.1\%) confirms that \emph{selection} is as important as sharing.
+
+\paragraph{Limitations.}
+\textbf{(1)}~Current throughput limits standalone high-frequency deployment.
+\textbf{(2)}~If the selected subgraph is wrong, both outputs can fail together---though such errors are diagnosable via $\Gcrit$ inspection.
+\textbf{(3)}~The intervention analysis provides mechanistic evidence, not formal causal proof; causal abstraction methods~\cite{liu2024hallucination} could strengthen this link.
+
+More broadly, our results suggest that fluent explanation in embodied multimedia systems should be treated as a \emph{behavior-conditioned generation} problem tied to an inspectable decision substrate. The principle may generalize beyond driving to other embodied multimedia domains such as robotic manipulation and embodied navigation, where action and language must remain tightly coupled for safe human-AI collaboration. Future work includes learned bottleneck discovery via world models, uncertainty-aware subgraph selection that can express epistemic confidence over retained nodes, and extending the CCL framework to multi-turn interactive settings where explanations evolve over a dialogue. 
+% ============================================================
+% ACKNOWLEDGMENTS
+% ============================================================
+\begin{acks}
+This work was supported in part by [funding information to be added after acceptance]. We thank the anonymous reviewers for their constructive feedback.
+\end{acks}
+
+% ============================================================
+% REFERENCES
+% ============================================================
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}

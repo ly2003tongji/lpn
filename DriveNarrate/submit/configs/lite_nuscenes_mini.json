@@ -1,0 +1,43 @@
+{
+  "dataset": {
+    "kind": "nuscenes",
+    "train_path": "data_cache/nuscenes_mini/val.pt",
+    "val_path": "data_cache/nuscenes_mini/val.pt",
+    "ego_feature_dim": 5,
+    "agent_feature_dim": 18,
+    "map_feature_dim": 9,
+    "max_agents": 20,
+    "max_maps": 30,
+    "trajectory_horizon": 6,
+    "explanation_length": 16,
+    "vocab_size": 256,
+    "pad_token_id": 0,
+    "bos_token_id": 1,
+    "eos_token_id": 2
+  },
+  "model": {
+    "hidden_dim": 128,
+    "num_heads": 4,
+    "num_layers": 3,
+    "dropout": 0.1,
+    "top_k": 6,
+    "relation_radius": 35.0,
+    "gumbel_temperature": 1.0,
+    "max_generation_length": 20
+  },
+  "training": {
+    "seed": 42,
+    "device": "cuda",
+    "batch_size": 8,
+    "num_epochs": 5,
+    "learning_rate": 0.0002,
+    "weight_decay": 0.05,
+    "grad_clip_norm": 1.0,
+    "lambda_exp": 1.0,
+    "lambda_sparse": 0.1,
+    "lambda_cf": 0.3,
+    "num_workers": 0,
+    "log_every": 5,
+    "output_dir": "outputs/nuscenes_mini"
+  }
+}

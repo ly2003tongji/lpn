@@ -1,0 +1,55 @@
+# Git internals and local environments
+.git/
+.venv/
+venv/
+env/
+.env/
+
+# Python cache and build artifacts
+__pycache__/
+.pycache/
+*.py[cod]
+*$py.class
+build/
+dist/
+*.egg-info/
+
+# Data, model weights, and generated training artifacts
+data/
+data_cache/
+outputs/*
+!outputs/logs/
+!outputs/logs/**/*.log
+runs/
+wandb/
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.bin
+*.tar
+*.tar.gz
+*.tgz
+*.tar.xz
+*.zip
+*.7z
+*.npy
+*.npz
+*.pkl
+*.pickle
+!*.log
+
+# Local caches
+.cache/
+.huggingface/
+.ipynb_checkpoints/
+
+# IDE and OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
