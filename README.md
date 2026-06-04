@@ -1,4 +1,4 @@
-# ACM and DriveNarrate
+# lpn
 
 This repository combines the lightweight code, paper files, configuration files, scripts, and logs for two projects:
 
@@ -20,4 +20,3 @@ ACM_DriveNarrate_gitlab/
 - The original project Git histories are not included.
 - The repository is prepared for GitLab upload as a clean combined project.
 - If large artifacts are required later, use Git LFS or a separate internal storage link instead of committing them directly.
-
